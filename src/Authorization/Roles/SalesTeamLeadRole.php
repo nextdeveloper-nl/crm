@@ -124,7 +124,9 @@ class SalesTeamLeadRole extends SeniorSalesPersonRole
 
         // Accounts: the lead may update the accounts managed by anybody in the team, not only its own.
         if ($table == 'crm_accounts' && in_array('crm_accounts:update', $this->allowedOperations())) {
+            // Soft deleted manager rows do not count (same as apply()).
             return AccountManagers::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->whereIn('iam_user_id', $this->teamUserIds())
                 ->where('iam_account_id', UserHelper::currentAccount()->id)
                 ->where('crm_account_id', $model->id)

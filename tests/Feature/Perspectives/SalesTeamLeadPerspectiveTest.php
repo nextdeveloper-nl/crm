@@ -130,6 +130,30 @@ class SalesTeamLeadPerspectiveTest extends TestCase
         $this->assertNotContains((int) $this->outsider->id, $ids);
     }
 
+    public function test_removed_member_and_deleted_team_grant_nothing(): void
+    {
+        // soft deleted membership: the member is out of the team
+        \DB::table('crm_sales_team_members')->where('member_iam_user_id', $this->member->id)
+            ->update(['deleted_at' => now()]);
+        $this->assertNotContains(
+            (int) $this->member->id,
+            SalesTeamsService::getTeamMemberIds($this->lead->id, $this->account['A']->id)
+        );
+
+        // soft deleted team: nothing but the lead itself
+        \DB::table('crm_sales_team_members')->where('member_iam_user_id', $this->member->id)
+            ->update(['deleted_at' => null]);
+        \DB::table('crm_sales_teams')->where('lead_iam_user_id', $this->lead->id)->update(['deleted_at' => now()]);
+        $this->assertSame(
+            [(int) $this->lead->id],
+            SalesTeamsService::getTeamMemberIds($this->lead->id, $this->account['A']->id)
+        );
+
+        // the lead no longer sees the former member's opportunity
+        $this->actAsUser($this->lead);
+        $this->assertFalse($this->sees(Opportunities::class, $this->opp['member']['id']));
+    }
+
     public function test_lead_without_team_gets_only_itself(): void
     {
         $this->assertSame(
