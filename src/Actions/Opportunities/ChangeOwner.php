@@ -6,6 +6,7 @@ use NextDeveloper\Commons\Actions\AbstractAction;
 use NextDeveloper\Commons\Common\Cache\CacheHelper;
 use NextDeveloper\Commons\Exceptions\NotAllowedException;
 use NextDeveloper\CRM\Database\Models\Opportunities;
+use NextDeveloper\CRM\Services\SalesTeamsService;
 use NextDeveloper\Events\Services\Events;
 use NextDeveloper\Flow\Database\Models\Items;
 use NextDeveloper\Flow\Services\ItemsService;
@@ -43,11 +44,17 @@ class ChangeOwner extends AbstractAction
     {
         $this->setProgress(0, 'Starting ownership change');
 
+        // A sales-team-lead is also allowed, but only inside its own team (checked after the new owner is resolved).
+        $isTeamLeadOnly = UserHelper::hasRole('sales-team-lead')
+            && !UserHelper::hasRole('sales-manager')
+            && !UserHelper::hasRole('sales-admin');
+
         if (
             !UserHelper::hasRole('sales-manager') &&
-            !UserHelper::hasRole('sales-admin')
+            !UserHelper::hasRole('sales-admin') &&
+            !$isTeamLeadOnly
         ) {
-            $this->setFinishedWithError('Only sales-managers and sales-admins can change the owner of an opportunity.');
+            $this->setFinishedWithError('Only sales-managers, sales-team-leads and sales-admins can change the owner of an opportunity.');
             return;
         }
 
@@ -76,6 +83,21 @@ class ChangeOwner extends AbstractAction
         if (!$isMember) {
             $this->setFinishedWithError('The new owner must be a member of the opportunity\'s account.');
             return;
+        }
+
+        // A team lead may only move an opportunity between members of its own team: both the current owner and the
+        // new owner must be in the team the lead leads (the manager keeps the cross team reassign).
+        if ($isTeamLeadOnly) {
+            $leadId = (int) UserHelper::me()->id;
+            $accountId = (int) $this->model->iam_account_id;
+
+            if (
+                !SalesTeamsService::isInTeamOf($leadId, $accountId, (int) $this->model->iam_user_id) ||
+                !SalesTeamsService::isInTeamOf($leadId, $accountId, (int) $newOwner->id)
+            ) {
+                $this->setFinishedWithError('A sales team lead can only reassign opportunities between the members of its own team.');
+                return;
+            }
         }
 
         $this->setProgress(50, 'Assigning new owner');
