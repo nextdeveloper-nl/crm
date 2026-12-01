@@ -66,6 +66,9 @@ return [
             'crm_account_managers'                 => 'iam_account_id',
             'crm_account_managers_performance'     => 'iam_account_id',
             'crm_user_managers'                    => 'iam_account_id',
+            //  CRM sales teams and their members belong to the account that created them
+            'crm_sales_teams'                      => 'iam_account_id',
+            'crm_sales_team_members'               => 'iam_account_id',
             'crm_task_dependencies'                => 'iam_account_id',
             //  audit trail of account responsible changes (added with the account-responsibles feature): a tenant sees its own
             'crm_account_manager_changes'          => 'iam_account_id',

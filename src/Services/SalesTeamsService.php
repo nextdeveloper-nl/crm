@@ -2,14 +2,108 @@
 
 namespace NextDeveloper\CRM\Services;
 
+use NextDeveloper\Commons\Exceptions\NotAllowedException;
 use NextDeveloper\CRM\Database\Models\SalesTeamMembers;
 use NextDeveloper\CRM\Database\Models\SalesTeams;
+use NextDeveloper\CRM\Services\AbstractServices\AbstractSalesTeamsService;
+use NextDeveloper\IAM\Database\Models\AccountUsers;
+use NextDeveloper\IAM\Database\Models\Users;
+use NextDeveloper\IAM\Helpers\UserHelper;
 
 /**
  * CRM sales teams (not the IAM team accounts). Used by SalesTeamLeadRole to find whose records a lead may work on.
  */
-class SalesTeamsService
+class SalesTeamsService extends AbstractSalesTeamsService
 {
+    // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
+
+    /**
+     * Creates a team in the current account. The lead must be a user of this account and the alias must be free
+     * (case insensitive) among the live teams of the account.
+     *
+     * @throws NotAllowedException
+     */
+    public static function create(array $data)
+    {
+        self::assertAliasFree($data['alias'] ?? null, UserHelper::currentAccount()->id);
+        self::assertLeadInAccount($data['lead_iam_user_id'] ?? null, UserHelper::currentAccount()->id);
+
+        return parent::create($data);
+    }
+
+    /**
+     * Updates a team. Same checks as create(); the alias check skips the team itself.
+     *
+     * @throws NotAllowedException
+     */
+    public static function update($id, array $data)
+    {
+        $team = SalesTeams::where('uuid', $id)->first();
+
+        if ($team) {
+            self::assertAliasFree($data['alias'] ?? null, $team->iam_account_id, $team->id);
+            self::assertLeadInAccount($data['lead_iam_user_id'] ?? null, $team->iam_account_id);
+        }
+
+        return parent::update($id, $data);
+    }
+
+    /**
+     * Deletes a team together with its memberships, so no member is left pointing at a deleted team.
+     */
+    public static function delete($id)
+    {
+        $team = SalesTeams::where('uuid', $id)->first();
+
+        if ($team) {
+            SalesTeamMembers::withoutGlobalScopes()
+                ->where('crm_sales_team_id', $team->id)
+                ->whereNull('deleted_at')
+                ->get()
+                ->each(fn (SalesTeamMembers $member) => $member->delete());
+        }
+
+        return parent::delete($id);
+    }
+
+    private static function assertAliasFree(?string $alias, int $accountId, ?int $exceptTeamId = null): void
+    {
+        if ($alias === null || $alias === '') {
+            return;
+        }
+
+        $query = SalesTeams::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('iam_account_id', $accountId)
+            ->whereRaw('lower(alias) = ?', [mb_strtolower($alias)]);
+
+        if ($exceptTeamId !== null) {
+            $query->where('id', '!=', $exceptTeamId);
+        }
+
+        if ($query->exists()) {
+            throw new NotAllowedException('A sales team with this alias already exists in your account.');
+        }
+    }
+
+    private static function assertLeadInAccount(?string $leadUuid, int $accountId): void
+    {
+        if ($leadUuid === null || $leadUuid === '') {
+            return;
+        }
+
+        $lead = Users::withoutGlobalScopes()->where('uuid', $leadUuid)->first();
+
+        $isMember = $lead && AccountUsers::withoutGlobalScopes()
+            ->where('iam_user_id', $lead->id)
+            ->where('iam_account_id', $accountId)
+            ->exists();
+
+        if (! $isMember) {
+            throw new NotAllowedException('The team lead must be a user of your account.');
+        }
+    }
+
     /**
      * Ids of the iam users in the teams the given user leads in the given account, always including the lead.
      * A user who leads no team gets only their own id (so a team lead without a team behaves like a senior).

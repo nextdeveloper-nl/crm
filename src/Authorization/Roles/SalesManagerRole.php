@@ -72,7 +72,10 @@ class SalesManagerRole extends AbstractRole implements IAuthorizationRole
             // Tasks on a project board are shared by the account's team (leo4#1242).
             $model->getTable() == 'crm_tasks' ||
             // Email templates are shared by the account's team and never leave the account (leo4#1339).
-            $model->getTable() == 'crm_email_templates'
+            $model->getTable() == 'crm_email_templates' ||
+            // CRM sales teams and their members belong to the account that created them: the manager manages them all.
+            $model->getTable() == 'crm_sales_teams' ||
+            $model->getTable() == 'crm_sales_team_members'
         ) {
             $builder->where('iam_account_id', UserHelper::currentAccount()->id);
 
@@ -168,6 +171,15 @@ class SalesManagerRole extends AbstractRole implements IAuthorizationRole
             'crm_opportunities:create',
             'crm_opportunities:update',
             'crm_opportunities:delete',
+            // CRM sales teams (sales-team-lead scope): only the manager creates and changes teams and members
+            'crm_sales_teams:read',
+            'crm_sales_teams:create',
+            'crm_sales_teams:update',
+            'crm_sales_teams:delete',
+            'crm_sales_team_members:read',
+            'crm_sales_team_members:create',
+            'crm_sales_team_members:update',
+            'crm_sales_team_members:delete',
             'crm_user_managers:read',
             'crm_user_managers:create',
             'crm_user_managers:update',
@@ -251,7 +263,9 @@ class SalesManagerRole extends AbstractRole implements IAuthorizationRole
         if (
             $model->getTable() == 'crm_projects' ||
             $model->getTable() == 'crm_tasks' ||
-            $model->getTable() == 'crm_email_templates'
+            $model->getTable() == 'crm_email_templates' ||
+            $model->getTable() == 'crm_sales_teams' ||
+            $model->getTable() == 'crm_sales_team_members'
         ) {
             return $model->iam_account_id == UserHelper::currentAccount()->id;
         }

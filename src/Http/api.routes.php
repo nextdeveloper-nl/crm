@@ -473,6 +473,39 @@ Route::prefix('crm')->group(
             }
         );
 
+        // CRM sales teams and their members (sales-team-lead scope)
+        Route::prefix('sales-teams')->group(
+            function () {
+                Route::get('/', 'SalesTeams\SalesTeamsController@index');
+                Route::get('/actions', 'SalesTeams\SalesTeamsController@getActions');
+
+                Route::get('/{crm_sales_teams}/{subObjects}', 'SalesTeams\SalesTeamsController@relatedObjects');
+                Route::get('/{crm_sales_teams}', 'SalesTeams\SalesTeamsController@show');
+
+                Route::post('/', 'SalesTeams\SalesTeamsController@store');
+                Route::post('/{crm_sales_teams}/do/{action}', 'SalesTeams\SalesTeamsController@doAction');
+
+                Route::patch('/{crm_sales_teams}', 'SalesTeams\SalesTeamsController@update');
+                Route::delete('/{crm_sales_teams}', 'SalesTeams\SalesTeamsController@destroy');
+            }
+        );
+
+        Route::prefix('sales-team-members')->group(
+            function () {
+                Route::get('/', 'SalesTeamMembers\SalesTeamMembersController@index');
+                Route::get('/actions', 'SalesTeamMembers\SalesTeamMembersController@getActions');
+
+                Route::get('/{crm_sales_team_members}/{subObjects}', 'SalesTeamMembers\SalesTeamMembersController@relatedObjects');
+                Route::get('/{crm_sales_team_members}', 'SalesTeamMembers\SalesTeamMembersController@show');
+
+                Route::post('/', 'SalesTeamMembers\SalesTeamMembersController@store');
+                Route::post('/{crm_sales_team_members}/do/{action}', 'SalesTeamMembers\SalesTeamMembersController@doAction');
+
+                Route::patch('/{crm_sales_team_members}', 'SalesTeamMembers\SalesTeamMembersController@update');
+                Route::delete('/{crm_sales_team_members}', 'SalesTeamMembers\SalesTeamMembersController@destroy');
+            }
+        );
+
         Route::prefix('opportunities')->group(
             function () {
                 Route::get('/', 'Opportunities\OpportunitiesController@index');

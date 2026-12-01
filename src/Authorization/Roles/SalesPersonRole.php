@@ -62,6 +62,13 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
             return;
         }
 
+        // CRM sales teams and their members are read by every sales role of the account (read only, see
+        // allowedOperations): they must not fall into the iam_user_id = me default, a manager creates them.
+        if($model->getTable() == 'crm_sales_teams' || $model->getTable() == 'crm_sales_team_members') {
+            $builder->where('iam_account_id', UserHelper::currentAccount()->id);
+            return;
+        }
+
         // Projects are shared by the account's team (like tasks on a project board, leo4#1242): a sales person works
         // on the projects of the account it acts in, never on another account's.
         if($model->getTable() == 'crm_projects') {
@@ -367,6 +374,10 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
             'crm_email_templates:create',
             'crm_email_templates:update',
             'crm_email_templates:delete',
+
+            // Read only: which teams and members exist in the account
+            'crm_sales_teams:read',
+            'crm_sales_team_members:read',
 
             'crm_accounts_perspective:read',
             'crm_opportunities_performance:read',
