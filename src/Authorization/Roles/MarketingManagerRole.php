@@ -185,10 +185,11 @@ class MarketingManagerRole extends AbstractRole implements IAuthorizationRole
             return $amIManager !== null;
         }
 
-        if (property_exists('iam_account_id', $model)) {
-            if ($model->iam_account_id == UserHelper::currentAccount()->id) {
-                return true;
-            }
+        // Fix: property_exists() had its arguments swapped (always false), so the same-account rule never ran and
+        // users holding this role (it wins getRoleForModel() for crm_* tables) could only update their own records,
+        // e.g. a colleague's opportunity. Records of the current account may be updated (never moved out of it).
+        if ($this->isRecordOfCurrentAccount($model)) {
+            return true;
         }
 
         if ($model->iam_user_id == $users->id) {
