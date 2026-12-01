@@ -66,6 +66,46 @@ class SalesTeamsService extends AbstractSalesTeamsService
         return parent::delete($id);
     }
 
+    /**
+     * Ids of the iam users working in one team, lead included, in a stable order (ascending id) so a
+     * round-robin over the list is repeatable. Soft deleted teams/memberships give nobody; only users
+     * that are still members of the team's account are returned.
+     * Read without global scopes: the caller (flow item assignment) may run for a user who can not see the team.
+     *
+     * @return int[]
+     */
+    public static function getOrderedMemberIds(int $teamId): array
+    {
+        $team = SalesTeams::withoutGlobalScopes()->whereNull('deleted_at')->where('id', $teamId)->first();
+
+        if (!$team) {
+            return [];
+        }
+
+        $ids = SalesTeamMembers::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('iam_account_id', $team->iam_account_id)
+            ->where('crm_sales_team_id', $team->id)
+            ->pluck('member_iam_user_id')
+            ->all();
+
+        if ($team->lead_iam_user_id) {
+            $ids[] = $team->lead_iam_user_id;
+        }
+
+        // Drop people who left the account since they joined the team.
+        $inAccount = AccountUsers::withoutGlobalScopes()
+            ->where('iam_account_id', $team->iam_account_id)
+            ->whereIn('iam_user_id', $ids)
+            ->pluck('iam_user_id')
+            ->all();
+
+        $ids = array_values(array_unique(array_map('intval', array_intersect($ids, $inAccount))));
+        sort($ids);
+
+        return $ids;
+    }
+
     private static function assertAliasFree(?string $alias, int $accountId, ?int $exceptTeamId = null): void
     {
         if ($alias === null || $alias === '') {
