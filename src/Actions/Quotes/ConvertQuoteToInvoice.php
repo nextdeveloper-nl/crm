@@ -34,9 +34,11 @@ class ConvertQuoteToInvoice extends AbstractAction
         $this->queue = 'crm';
         $this->model = $quote;
 
-        // Validate that the quote can be converted
-        if ($quote->approval_level !== 'approved' || $quote->is_converted) {
-            throw new NotReadyException('Quote must be approved before converting to invoice.');
+        // Validate that the quote can be converted (approved, or a draft while approvals are off)
+        if (!QuotesService::isConvertible($quote)) {
+            throw new NotReadyException(QuotesService::conversionRequiresApproval()
+                ? 'Quote must be approved before converting to invoice.'
+                : 'Only draft or approved quotes that are not converted yet can be converted to an invoice.');
         }
 
         parent::__construct($params, $previousAction);

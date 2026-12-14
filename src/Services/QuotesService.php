@@ -103,6 +103,43 @@ class QuotesService extends AbstractQuotesService
     }
 
     /**
+     * Whether a quote has to be approved before it can become an invoice. True only while the
+     * approval flow is on (config crm.quote_approval_enabled); with it off no quote can ever be
+     * approved, so draft quotes convert too (leo4#1517).
+     */
+    public static function conversionRequiresApproval(): bool
+    {
+        return (bool) config('crm.quote_approval_enabled', false);
+    }
+
+    /**
+     * The approval levels a quote may be in to be converted to an invoice:
+     * approvals on → 'approved' only; approvals off → 'approved' or 'draft' (NULL counts as draft,
+     * the column default). Pending, rejected, cancelled or any other level never converts.
+     *
+     * @return array<int, string>
+     */
+    public static function convertibleApprovalLevels(): array
+    {
+        return self::conversionRequiresApproval() ? ['approved'] : ['approved', 'draft'];
+    }
+
+    /**
+     * Whether the quote can be converted to an invoice now: not converted yet and in a convertible
+     * approval level (see convertibleApprovalLevels()).
+     */
+    public static function isConvertible(Quotes $quote): bool
+    {
+        if ($quote->is_converted) {
+            return false;
+        }
+
+        $level = $quote->approval_level ?? 'draft';
+
+        return in_array($level, self::convertibleApprovalLevels(), true);
+    }
+
+    /**
      * Convert a given quote into an invoice with items, idempotently.
      * Returns the created invoice model.
      *
@@ -110,9 +147,11 @@ class QuotesService extends AbstractQuotesService
      */
     public static function convertToInvoice(Quotes $quote)
     {
-        // Guard: Quote must be approved and not already converted
-        if ($quote->approval_level !== 'approved' || $quote->is_converted) {
-            throw new \RuntimeException('Quote must be approved and not converted.');
+        // Guard: not converted yet, and approved (or a draft while the approval flow is off)
+        if (!self::isConvertible($quote)) {
+            throw new \RuntimeException(self::conversionRequiresApproval()
+                ? 'Quote must be approved and not converted.'
+                : 'Only draft or approved quotes that are not converted yet can be converted.');
         }
 
         // Resolve CRM account via opportunity
