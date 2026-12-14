@@ -410,7 +410,7 @@ class AccountsPerspectiveQueryFilter extends AbstractQueryFilter
         //  This is an alias function of commonDomain
     public function common_domain_id($value)
     {
-        return $this->commonDomain($value);
+        return $this->commonDomainId($value);
     }
 
     public function commonCountryId($value)
@@ -425,7 +425,7 @@ class AccountsPerspectiveQueryFilter extends AbstractQueryFilter
         //  This is an alias function of commonCountry
     public function common_country_id($value)
     {
-        return $this->commonCountry($value);
+        return $this->commonCountryId($value);
     }
 
     public function iamAccountTypeId($value)
@@ -440,7 +440,7 @@ class AccountsPerspectiveQueryFilter extends AbstractQueryFilter
         //  This is an alias function of iamAccountType
     public function iam_account_type_id($value)
     {
-        return $this->iamAccountType($value);
+        return $this->iamAccountTypeId($value);
     }
 
     public function commonCityId($value)
@@ -455,7 +455,7 @@ class AccountsPerspectiveQueryFilter extends AbstractQueryFilter
         //  This is an alias function of commonCity
     public function common_city_id($value)
     {
-        return $this->commonCity($value);
+        return $this->commonCityId($value);
     }
 
     public function iamUserId($value)
@@ -480,63 +480,94 @@ class AccountsPerspectiveQueryFilter extends AbstractQueryFilter
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * Fields the "is empty" / "is not empty" filters accept, keyed by the name the API takes. A field is empty when
+     * its column is NULL or, for text columns, an empty or whitespace-only string.
+     *
+     * @var array<string, array{column: string, text: bool}>
+     */
+    public const EMPTY_FILTER_FIELDS = [
+        'country' => ['column' => 'common_country_id', 'text' => false],
+        'city' => ['column' => 'common_city_id', 'text' => false],
+        'domain' => ['column' => 'common_domain_id', 'text' => false],
+        'phone' => ['column' => 'phone_number', 'text' => true],
+        'description' => ['column' => 'description', 'text' => true],
+        'owner' => ['column' => 'iam_user_id', 'text' => false],
+        'owner_name' => ['column' => 'account_owners_fullname', 'text' => true],
+        'owner_email' => ['column' => 'account_owners_email', 'text' => true],
+        'owner_phone' => ['column' => 'account_owners_phone_number', 'text' => true],
+        'office_email' => ['column' => 'office_email', 'text' => true],
+        'office_phone' => ['column' => 'office_phone_number', 'text' => true],
+    ];
 
+    /**
+     * Accounts where every listed field is empty, e.g. is_empty=country or is_empty=country,phone (leo4#1526).
+     * Unknown field names are ignored.
+     *
+     * @param  string|array<int, string>  $value
+     */
+    public function isEmpty($value): Builder
+    {
+        foreach (self::emptyFilterFields($value) as $field) {
+            $this->builder->where(function ($query) use ($field) {
+                $query->whereNull($field['column']);
 
+                if ($field['text']) {
+                    $query->orWhereRaw('trim('.$field['column'].') = ?', ['']);
+                }
+            });
+        }
 
+        return $this->builder;
+    }
 
+    //  This is an alias function of isEmpty
+    public function is_empty($value): Builder
+    {
+        return $this->isEmpty($value);
+    }
 
+    /**
+     * Accounts where every listed field has a value, e.g. is_not_empty=domain. Unknown field names are ignored.
+     *
+     * @param  string|array<int, string>  $value
+     */
+    public function isNotEmpty($value): Builder
+    {
+        foreach (self::emptyFilterFields($value) as $field) {
+            $this->builder->whereNotNull($field['column']);
 
+            if ($field['text']) {
+                $this->builder->whereRaw('trim('.$field['column'].') <> ?', ['']);
+            }
+        }
 
+        return $this->builder;
+    }
 
+    //  This is an alias function of isNotEmpty
+    public function is_not_empty($value): Builder
+    {
+        return $this->isNotEmpty($value);
+    }
 
+    /**
+     * @param  string|array<int, string>  $value
+     * @return array<int, array{column: string, text: bool}>
+     */
+    private static function emptyFilterFields($value): array
+    {
+        $names = is_array($value) ? $value : explode(',', (string) $value);
+        $fields = [];
 
+        foreach ($names as $name) {
+            $name = strtolower(trim((string) $name));
 
+            if (isset(self::EMPTY_FILTER_FIELDS[$name])) {
+                $fields[$name] = self::EMPTY_FILTER_FIELDS[$name];
+            }
+        }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        return array_values($fields);
+    }
 }
