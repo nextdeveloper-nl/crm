@@ -552,6 +552,66 @@ class AccountsPerspectiveQueryFilter extends AbstractQueryFilter
     }
 
     /**
+     * Accounts whose enriched profile lists an industry containing the value, case-insensitively (leo4#1470), e.g.
+     * industry=cloud matches "Cloud Computing".
+     */
+    public function industry($value): Builder
+    {
+        return $this->profileListContains('industry', $value);
+    }
+
+    /**
+     * Accounts whose enriched profile lists a sector focus containing the value, case-insensitively (leo4#1470).
+     */
+    public function sectorFocus($value): Builder
+    {
+        return $this->profileListContains('sector_focus', $value);
+    }
+
+    //  This is an alias function of sectorFocus
+    public function sector_focus($value): Builder
+    {
+        return $this->sectorFocus($value);
+    }
+
+    /**
+     * enriched=false: accounts never enriched (no company_profile). enriched=true: accounts with a profile.
+     */
+    public function enriched($value): Builder
+    {
+        $enriched = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+        if ($enriched === null) {
+            return $this->builder;
+        }
+
+        return $enriched
+            ? $this->builder->whereNotNull('company_profile')
+            : $this->builder->whereNull('company_profile');
+    }
+
+    /**
+     * @param  string  $field  one of CompanyProfileHelper::LIST_FIELDS, never request input
+     */
+    private function profileListContains(string $field, $value): Builder
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        if ($value === '') {
+            return $this->builder;
+        }
+
+        // The key is a constant from this class, the search text is bound. A profile whose key is not an array (never
+        // written by CompanyProfileHelper, but possible in old rows) is read as an empty list instead of raising.
+        $list = "case when json_typeof(company_profile->'".$field."') = 'array' then company_profile->'".$field."' else '[]'::json end";
+
+        return $this->builder->whereRaw(
+            'exists (select 1 from json_array_elements_text('.$list.') as profile_item(value) where profile_item.value ilike ?)',
+            ['%'.addcslashes($value, '%_\\').'%']
+        );
+    }
+
+    /**
      * @param  string|array<int, string>  $value
      * @return array<int, array{column: string, text: bool}>
      */

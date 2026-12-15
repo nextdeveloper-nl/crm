@@ -30,7 +30,8 @@ class AccountsPerspectiveTransformer extends AbstractAccountsPerspectiveTransfor
             CacheHelper::getKey('AccountsPerspective', $model->uuid, 'Transformed')
         );
 
-        if($transformed) {
+        // Payloads cached before company_profile existed (leo4#1470) never expire: rebuild them once.
+        if($transformed && array_key_exists('company_profile', $transformed)) {
             return $this->hideOwnerDetailsOfForeignCustomer($model, $transformed);
         }
 

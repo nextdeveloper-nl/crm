@@ -27,7 +27,9 @@ class AccountsTransformer extends AbstractAccountsTransformer
             CacheHelper::getKey('Accounts', $model->uuid, 'Transformed')
         );
 
-        if($transformed) {
+        // Payloads cached before company_profile existed (leo4#1470) never expire: rebuild them once, otherwise the
+        // panel reads the missing key as "the backend cannot store profiles".
+        if($transformed && array_key_exists('company_profile', $transformed)) {
             return $transformed;
         }
 

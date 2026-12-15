@@ -83,6 +83,7 @@ class AbstractAccountsTransformer extends AbstractTransformer
             'office_phone_extension'  =>  $model->office_phone_extension,
             'sdr_questionaire'  =>  $model->sdr_questionaire,
             'office_email'  =>  $model->office_email,
+            'company_profile'  =>  $model->company_profile,
             ]
         );
     }

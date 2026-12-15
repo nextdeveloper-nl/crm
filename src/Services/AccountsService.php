@@ -4,6 +4,7 @@ namespace NextDeveloper\CRM\Services;
 
 use Illuminate\Support\Facades\Log;
 use NextDeveloper\CRM\Database\Models\Accounts;
+use NextDeveloper\CRM\Helpers\CompanyProfileHelper;
 use NextDeveloper\CRM\Helpers\TenantHelper;
 use NextDeveloper\CRM\Services\AbstractServices\AbstractAccountsService;
 use NextDeveloper\I18n\Helpers\i18n;
@@ -53,6 +54,10 @@ class AccountsService extends AbstractAccountsService
             $data['owner_iam_account_id'] = TenantHelper::resolveOwnerId();
         }
 
+        if (array_key_exists('company_profile', $data)) {
+            $data['company_profile'] = CompanyProfileHelper::normalize($data['company_profile']);
+        }
+
         return parent::create($data);
     }
 
@@ -97,6 +102,11 @@ class AccountsService extends AbstractAccountsService
         // at is immutable for untrusted callers (re-pointing it would hand them another account's people).
         if (!self::mayChooseOwner()) {
             unset($data['owner_iam_account_id'], $data['iam_account_id'], $data['is_created_by_owner']);
+        }
+
+        // The enriched company profile (leo4#1470): stored in one normalised shape, unknown keys dropped.
+        if (array_key_exists('company_profile', $data)) {
+            $data['company_profile'] = CompanyProfileHelper::normalize($data['company_profile']);
         }
 
         if(array_key_exists('sdr_questionaire', $data)) {

@@ -32,6 +32,7 @@ class AccountsCreateRequest extends AbstractFormRequest
         'office_phone_extension' => 'nullable|string',
         'sdr_questionaire' => 'nullable',
         'office_email' => 'nullable|string',
+        'company_profile' => 'nullable|array',
         ];
     }
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE

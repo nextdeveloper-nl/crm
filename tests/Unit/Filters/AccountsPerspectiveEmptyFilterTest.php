@@ -88,6 +88,42 @@ class AccountsPerspectiveEmptyFilterTest extends TestCase
         $this->assertStringNotContainsString('return $this->commonCountry($value);', $source);
     }
 
+    public function test_industry_matches_any_profile_entry_case_insensitively(): void
+    {
+        $builder = $this->filtered(['industry' => ' Cloud ']);
+
+        $this->assertSame(
+            'select * from "crm_accounts_perspective" where exists (select 1 from json_array_elements_text(case when json_typeof(company_profile->\'industry\') = \'array\' then company_profile->\'industry\' else \'[]\'::json end) as profile_item(value) where profile_item.value ilike ?)',
+            $builder->toSql()
+        );
+        $this->assertSame(['%Cloud%'], $builder->getBindings());
+    }
+
+    public function test_sector_focus_binds_the_value_and_escapes_like_wildcards(): void
+    {
+        $builder = $this->filtered(['sector_focus' => "100%_it' or 1=1"]);
+
+        $this->assertStringContainsString("company_profile->'sector_focus'", $builder->toSql());
+        $this->assertStringNotContainsString('1=1', $builder->toSql());
+        $this->assertSame(["%100\\%\\_it' or 1=1%"], $builder->getBindings());
+    }
+
+    public function test_enriched_false_lists_accounts_without_a_profile(): void
+    {
+        $this->assertSame(
+            'select * from "crm_accounts_perspective" where "company_profile" is null',
+            $this->filtered(['enriched' => 'false'])->toSql()
+        );
+        $this->assertSame(
+            'select * from "crm_accounts_perspective" where "company_profile" is not null',
+            $this->filtered(['enriched' => 'true'])->toSql()
+        );
+        $this->assertSame(
+            'select * from "crm_accounts_perspective"',
+            $this->filtered(['enriched' => 'maybe', 'industry' => '  '])->toSql()
+        );
+    }
+
     /**
      * @param  array<string, string>  $query
      */
