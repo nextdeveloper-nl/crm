@@ -325,15 +325,15 @@ class OpportunitiesService extends AbstractOpportunitiesService
 
         $opportunity = parent::update($id, $data);
 
-        // Only sales-managers and sales-admins are allowed to re-assign the
+        // Only sales-managers, sales-admins and system-admins (leo4#1536) are allowed to re-assign the
         // responsible user on an existing opportunity. A sales-team-lead reassigns through the ChangeOwner action,
         // which checks the team; it is deliberately not allowed through this generic update.
         if (array_key_exists('iamUserId', $data) &&
-            (
-                UserHelper::hasRole('sales-manager') ||
-                UserHelper::hasRole('sales-admin')
-            )
+            \NextDeveloper\CRM\Helpers\CrmRoleGate::holdsAny(\NextDeveloper\CRM\Helpers\CrmRoleGate::SALES_MANAGER_ROLES)
         ) {
+            if (\NextDeveloper\CRM\Helpers\CrmRoleGate::isAdminOverride(\NextDeveloper\CRM\Helpers\CrmRoleGate::SALES_MANAGER_ROLES)) {
+                \NextDeveloper\CRM\Helpers\CrmRoleGate::logOverride('OpportunitiesService::update owner', $opportunity);
+            }
 
             $iamUserId = $data['iamUserId'];
 
