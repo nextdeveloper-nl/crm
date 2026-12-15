@@ -6,6 +6,7 @@ use NextDeveloper\Commons\Actions\AbstractAction;
 use NextDeveloper\Commons\Common\Cache\CacheHelper;
 use NextDeveloper\Commons\Exceptions\NotAllowedException;
 use NextDeveloper\CRM\Database\Models\Opportunities;
+use NextDeveloper\CRM\Helpers\CrmRoleGate;
 use NextDeveloper\CRM\Services\SalesTeamsService;
 use NextDeveloper\Events\Services\Events;
 use NextDeveloper\Flow\Database\Models\Items;
@@ -15,7 +16,8 @@ use NextDeveloper\IAM\Helpers\UserHelper;
 
 /**
  * Changes the owner (iam_user_id) of a CRM opportunity.
- * Only sales-managers and sales-admins are allowed to reassign ownership.
+ * Only sales-managers, sales-admins and system-admins are allowed to reassign ownership (sales-team-leads inside
+ * their own team).
  */
 class ChangeOwner extends AbstractAction
 {
@@ -45,17 +47,18 @@ class ChangeOwner extends AbstractAction
         $this->setProgress(0, 'Starting ownership change');
 
         // A sales-team-lead is also allowed, but only inside its own team (checked after the new owner is resolved).
-        $isTeamLeadOnly = UserHelper::hasRole('sales-team-lead')
-            && !UserHelper::hasRole('sales-manager')
-            && !UserHelper::hasRole('sales-admin');
+        // system-admin is allowed like a sales manager, also when it is not on the account team (leo4#1536).
+        $roleNames = CrmRoleGate::roleNames();
+        $isManager = CrmRoleGate::holdsAny(CrmRoleGate::SALES_MANAGER_ROLES, $roleNames);
+        $isTeamLeadOnly = !$isManager && CrmRoleGate::holdsAny(['sales-team-lead'], $roleNames);
 
-        if (
-            !UserHelper::hasRole('sales-manager') &&
-            !UserHelper::hasRole('sales-admin') &&
-            !$isTeamLeadOnly
-        ) {
+        if (!$isManager && !$isTeamLeadOnly) {
             $this->setFinishedWithError('Only sales-managers, sales-team-leads and sales-admins can change the owner of an opportunity.');
             return;
+        }
+
+        if (CrmRoleGate::isAdminOverride(CrmRoleGate::SALES_MANAGER_ROLES, $roleNames)) {
+            CrmRoleGate::logOverride(static::class, $this->model);
         }
 
         // Multi-tenancy: the action receives a model, it does not look it up, so ownership is checked here. Only the
