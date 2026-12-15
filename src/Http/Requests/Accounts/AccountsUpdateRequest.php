@@ -32,6 +32,8 @@ class AccountsUpdateRequest extends AbstractFormRequest
         'office_phone_extension' => 'nullable|string',
         'sdr_questionaire' => 'nullable',
         'office_email' => 'nullable|string',
+        'company_profile' => 'nullable|array',
+        'description' => 'nullable|string|max:10000',
         ];
     }
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE

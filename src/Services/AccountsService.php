@@ -2,8 +2,11 @@
 
 namespace NextDeveloper\CRM\Services;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use NextDeveloper\Commons\Common\Cache\CacheHelper;
 use NextDeveloper\CRM\Database\Models\Accounts;
+use NextDeveloper\CRM\Helpers\CompanyProfileHelper;
 use NextDeveloper\CRM\Helpers\TenantHelper;
 use NextDeveloper\CRM\Services\AbstractServices\AbstractAccountsService;
 use NextDeveloper\I18n\Helpers\i18n;
@@ -53,6 +56,10 @@ class AccountsService extends AbstractAccountsService
             $data['owner_iam_account_id'] = TenantHelper::resolveOwnerId();
         }
 
+        if (array_key_exists('company_profile', $data)) {
+            $data['company_profile'] = CompanyProfileHelper::normalize($data['company_profile']);
+        }
+
         return parent::create($data);
     }
 
@@ -99,6 +106,11 @@ class AccountsService extends AbstractAccountsService
             unset($data['owner_iam_account_id'], $data['iam_account_id'], $data['is_created_by_owner']);
         }
 
+        // The enriched company profile (leo4#1470): stored in one normalised shape, unknown keys dropped.
+        if (array_key_exists('company_profile', $data)) {
+            $data['company_profile'] = CompanyProfileHelper::normalize($data['company_profile']);
+        }
+
         if(array_key_exists('sdr_questionaire', $data)) {
             if(array_key_exists('isGoodFit', $data['sdr_questionaire'])) {
                 if($data['sdr_questionaire']['isGoodFit']) {
@@ -120,7 +132,70 @@ class AccountsService extends AbstractAccountsService
             }
         }
 
-        return parent::update($id, $data);
+        // The description lives on the company (iam_accounts), not on crm_accounts: it is written separately below.
+        $hasDescription = array_key_exists('description', $data);
+        $description = $data['description'] ?? null;
+        unset($data['description']);
+
+        $model = parent::update($id, $data);
+
+        if ($hasDescription && $model) {
+            self::updateCompanyDescription($model, $description);
+            $model = $model->fresh();
+        }
+
+        return $model;
+    }
+
+    /**
+     * PATCH /crm/accounts/{id} with `description` (account page "Description", enrichment "fill from website").
+     * Until leo4#1470 the field was dropped by the request rules, so every save answered 200 and changed nothing.
+     *
+     * The value is shown through crm_accounts_perspective.description = iam_accounts.description. The caller must be
+     * allowed to update this CRM record; the company row is then written directly, because the IAM observer only lets
+     * members of the company itself update it. Under tenant isolation a tenant that only attached itself to an
+     * existing company (is_created_by_owner = false) may fill an empty description but not replace another one.
+     */
+    private static function updateCompanyDescription(Accounts $model, $description): void
+    {
+        throw_if(
+            !UserHelper::can('update', $model),
+            new \NextDeveloper\Commons\Exceptions\NotAllowedException('You are not allowed to update this record')
+        );
+
+        $company = \NextDeveloper\IAM\Database\Models\Accounts::withoutGlobalScopes()
+            ->where('id', $model->iam_account_id)
+            ->whereNull('deleted_at')
+            ->first();
+
+        if (!$company) {
+            return;
+        }
+
+        $description = is_string($description) ? trim($description) : null;
+        $description = $description === '' ? null : $description;
+
+        if ($description === $company->description) {
+            return;
+        }
+
+        $mayReplace = !TenantHelper::isolationEnabled()
+            || $model->is_created_by_owner === true
+            || self::mayChooseOwner();
+
+        if (!$mayReplace && trim((string) $company->description) !== '') {
+            throw new \NextDeveloper\Commons\Exceptions\NotAllowedException(
+                'This company already has a description that another organization maintains. You cannot replace it.'
+            );
+        }
+
+        DB::table('iam_accounts')
+            ->where('id', $company->id)
+            ->update(['description' => $description, 'updated_at' => now()]);
+
+        // Transformed payloads never expire: drop the company's and this CRM record's (incl. their perspectives).
+        CacheHelper::deleteKeys('Accounts', $company->uuid);
+        CacheHelper::deleteKeys('Accounts', $model->uuid);
     }
 
     /**

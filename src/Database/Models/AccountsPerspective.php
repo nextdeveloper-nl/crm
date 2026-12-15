@@ -104,6 +104,7 @@ class AccountsPerspective extends Model
             'is_suspended',
             'suspension_reason',
             'tags',
+            'company_profile',
     ];
 
     /**
@@ -158,6 +159,7 @@ class AccountsPerspective extends Model
     'is_suspended' => 'boolean',
     'suspension_reason' => 'string',
     'tags' => \NextDeveloper\Commons\Database\Casts\TextArray::class,
+    'company_profile' => 'array',
     'created_at' => 'datetime',
     'updated_at' => 'datetime',
     'deleted_at' => 'datetime',

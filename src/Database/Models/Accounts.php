@@ -45,6 +45,7 @@ use NextDeveloper\Commons\Database\Traits\HasObject;
  * @property string $office_email
  * @property integer $owner_iam_account_id Tenant (iam_accounts.id) that owns this CRM record
  * @property boolean $is_created_by_owner The owner created the customer's iam_account (grants visibility of its people)
+ * @property array $company_profile Enriched company profile (AI / LeadOcean), null = never enriched (leo4#1470)
  */
 class Accounts extends Model
 {
@@ -84,6 +85,7 @@ class Accounts extends Model
             'office_phone_extension',
             'sdr_questionaire',
             'office_email',
+            'company_profile',
     ];
 
     /**
@@ -129,6 +131,7 @@ class Accounts extends Model
     'office_phone_extension' => 'string',
     'sdr_questionaire' => 'array',
     'office_email' => 'string',
+    'company_profile' => 'array',
     ];
 
     /**
