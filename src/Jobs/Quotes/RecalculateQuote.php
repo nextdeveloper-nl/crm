@@ -10,7 +10,6 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use NextDeveloper\Commons\Helpers\ExchangeRateHelper;
 use NextDeveloper\Commons\Services\CurrenciesService;
-use NextDeveloper\CRM\Database\Models\Opportunities;
 use NextDeveloper\CRM\Database\Models\QuoteItems;
 use NextDeveloper\CRM\Database\Models\Quotes;
 use NextDeveloper\CRM\Services\OpportunitiesService;
@@ -61,7 +60,13 @@ class RecalculateQuote Implements ShouldQueue
 
     private function recalculate()
     {
-        $items = QuoteItems::where('crm_quote_id', $this->model->id)->get();
+        //  Every line of the quote, whoever added it: the role scope of the admin identity can filter lines by their
+        //  iam_user_id (seen with a system user whose role applies an owner filter), which made the total 0
+        //  (leo4#1533). withoutGlobalScopes() also drops the soft-delete and 20-row limit scopes, hence the filter.
+        $items = QuoteItems::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('crm_quote_id', $this->model->id)
+            ->get();
 
         $detailedAmount = [];
 
@@ -176,22 +181,10 @@ class RecalculateQuote Implements ShouldQueue
         //  Only the opportunity's latest quote drives its income (leo4#1395): its lines are the opportunity's
         //  products, and it is the quote the perspective and the pipeline cards show. Editing an older quote of the
         //  same opportunity no longer overwrites the value.
-        $latestQuote = $this->model->crm_opportunity_id
-            ? OpportunitiesService::getLatestQuote($this->model->crm_opportunity_id)
-            : null;
-
-        $isLatestQuote = $latestQuote && (int) $latestQuote->id === (int) $this->model->id;
-
-        if ($isLatestQuote && ($totalAmount > 0 || $this->syncEmptyTotal)) {
-            $opportunity = Opportunities::where('id', $this->model->crm_opportunity_id)->first();
-
-            if ($opportunity) {
-                OpportunitiesService::update($opportunity->uuid, [
-                    'income'                =>  $totalAmount,
-                    'common_currency_id'    =>  $accountCurrency->id
-                ]);
-            }
-        }
-
+        //  The written income is the quote total converted to the account currency, stored on the quote above.
+        //  syncIncomeFromQuote() is not subject to the "no hand-typed income with products" rule of
+        //  OpportunitiesService::update (which since leo4#1533 also applies to system admins) and looks the
+        //  opportunity up unscoped.
+        OpportunitiesService::syncIncomeFromQuote($this->model, $this->syncEmptyTotal);
     }
 }

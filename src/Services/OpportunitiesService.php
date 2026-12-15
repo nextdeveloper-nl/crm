@@ -225,13 +225,17 @@ class OpportunitiesService extends AbstractOpportunitiesService
 
     /**
      * Drops a hand-typed income (and its currency) when the opportunity has products: the value is then calculated
-     * from the products by RecalculateQuote, which writes it as admin and is not affected by this.
+     * from the products by RecalculateQuote through syncIncomeFromQuote(), which does not go through this method.
+     *
+     * This applies to every caller, system admins included (leo4#1533). It used to be skipped when
+     * bypassRolesCheck() was true, which it always is for a system-admin, so an admin saving the opportunity form
+     * (which may send income: 0) overwrote the calculated value.
      */
     public static function withoutCalculatedIncome($id, array $data): array
     {
         $incomeKeys = ['income', 'common_currency_id', 'commonCurrencyId'];
 
-        if (UserHelper::bypassRolesCheck() || !array_intersect($incomeKeys, array_keys($data))) {
+        if (!array_intersect($incomeKeys, array_keys($data))) {
             return $data;
         }
 
@@ -242,6 +246,64 @@ class OpportunitiesService extends AbstractOpportunitiesService
         }
 
         return array_diff_key($data, array_flip($incomeKeys));
+    }
+
+    /**
+     * Writes the quote's total (and currency) as the opportunity's income when the quote is the opportunity's latest
+     * one (leo4#1395, leo4#1533). This is the only writer of a calculated income: the generic update() refuses an
+     * income while the opportunity has products.
+     *
+     * The lookup is unscoped (the caller already resolved the quote, whoever owns the opportunity) and the save runs
+     * with the role check bypassed but without switching the current user, so it works the same inside a request,
+     * inside runAsAdmin(), in a queue worker and from a console command. A save (not a query update) so the
+     * opportunity's events fire and its cached transformation is dropped.
+     *
+     * @param bool $allowZero Also write a 0 total. Off by default: an empty quote (no lines yet) must not wipe a
+     *                        manually entered value. On after a line was removed, where 0 is the real sum.
+     * @return bool true when the income was changed
+     */
+    public static function syncIncomeFromQuote(Quotes $quote, bool $allowZero = false): bool
+    {
+        if (!$quote->crm_opportunity_id) {
+            return false;
+        }
+
+        $latestQuote = self::getLatestQuote((int) $quote->crm_opportunity_id);
+
+        if (!$latestQuote || (int) $latestQuote->id !== (int) $quote->id) {
+            return false;
+        }
+
+        $total = (float) $quote->total_amount;
+
+        if ($total <= 0 && !$allowZero) {
+            return false;
+        }
+
+        $opportunity = Opportunities::withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->where('id', $quote->crm_opportunity_id)
+            ->first();
+
+        if (!$opportunity) {
+            return false;
+        }
+
+        $data = ['income' => max($total, 0)];
+
+        if ($quote->common_currency_id) {
+            $data['common_currency_id'] = $quote->common_currency_id;
+        }
+
+        $opportunity->fill($data);
+
+        if (!$opportunity->isDirty()) {
+            return false;
+        }
+
+        UserHelper::withRolesCheckBypassed(fn () => $opportunity->save());
+
+        return true;
     }
 
     public static function getQuoteByOpportunityId($uuid): ?Quotes
