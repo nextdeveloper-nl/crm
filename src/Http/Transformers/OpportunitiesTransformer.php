@@ -27,16 +27,20 @@ class OpportunitiesTransformer extends AbstractOpportunitiesTransformer
             CacheHelper::getKey('Opportunities', $model->uuid, 'Transformed')
         );
 
-        if($transformed) {
-            return $transformed;
+        if(!$transformed) {
+            $transformed = parent::transform($model);
+
+            Cache::set(
+                CacheHelper::getKey('Opportunities', $model->uuid, 'Transformed'),
+                $transformed
+            );
         }
 
-        $transformed = parent::transform($model);
-
-        Cache::set(
-            CacheHelper::getKey('Opportunities', $model->uuid, 'Transformed'),
-            $transformed
-        );
+        // Same as the perspective transformer: the generated lookup goes through the reader's role filter, so a deal
+        // whose customer the reader's role does not list came back with crm_account_id null (leo4#1543).
+        if (empty($transformed['crm_account_id']) && $model->crm_account_id) {
+            $transformed['crm_account_id'] = OpportunitiesPerspectiveTransformer::customerUuid((int) $model->crm_account_id);
+        }
 
         return $transformed;
     }

@@ -5,6 +5,7 @@ namespace NextDeveloper\CRM\Database\Observers;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use NextDeveloper\Commons\Exceptions\NotAllowedException;
+use NextDeveloper\CRM\Helpers\TenantHelper;
 use NextDeveloper\IAM\Helpers\UserHelper;
 use NextDeveloper\Events\Services\Events;
 
@@ -86,6 +87,12 @@ class AccountsObserver
             new NotAllowedException('You are not allowed to update this record')
         );
 
+        // Another tenant's customer is readable through one of our own deals, but stays theirs to change (leo4#1543).
+        throw_if(
+            !TenantHelper::mayWriteCrmAccount($model),
+            new NotAllowedException('This customer record belongs to another account; you are not allowed to update it')
+        );
+
         Events::fire('updating:NextDeveloper\CRM\Accounts', $model);
     }
 
@@ -108,6 +115,12 @@ class AccountsObserver
         throw_if(
             !UserHelper::can('delete', $model),
             new NotAllowedException('You are not allowed to delete this record')
+        );
+
+        // Another tenant's customer is readable through one of our own deals, but stays theirs to change (leo4#1543).
+        throw_if(
+            !TenantHelper::mayWriteCrmAccount($model),
+            new NotAllowedException('This customer record belongs to another account; you are not allowed to delete it')
         );
 
         Events::fire('deleting:NextDeveloper\CRM\Accounts', $model);

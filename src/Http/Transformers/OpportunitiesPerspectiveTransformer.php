@@ -41,13 +41,20 @@ class OpportunitiesPerspectiveTransformer extends AbstractOpportunitiesPerspecti
         // got). The deal row is already visible here; its customer's uuid is resolved without the role filter, so the
         // pipeline card can load and add the customer's notes (leo4#1543).
         if (empty($transformed['crm_account_id']) && $model->crm_account_id) {
-            $crmAccount = \NextDeveloper\CRM\Database\Models\Accounts::withoutGlobalScope(\NextDeveloper\IAM\Database\Scopes\AuthorizationScope::class)
-                ->where('id', $model->crm_account_id)
-                ->first();
-
-            $transformed['crm_account_id'] = $crmAccount?->uuid;
+            $transformed['crm_account_id'] = self::customerUuid((int) $model->crm_account_id);
         }
 
         return $transformed;
+    }
+
+    /**
+     * Uuid of a visible deal's customer, without the reader's role filter. The tenant boundary (TenantScope) still
+     * applies; it shows a tenant the customer of its own deals even when another tenant owns the customer's record.
+     */
+    public static function customerUuid(int $crmAccountId): ?string
+    {
+        return \NextDeveloper\CRM\Database\Models\Accounts::withoutGlobalScope(\NextDeveloper\IAM\Database\Scopes\AuthorizationScope::class)
+            ->where('id', $crmAccountId)
+            ->value('uuid');
     }
 }

@@ -129,6 +129,38 @@ class TenantHelper
     }
 
     /**
+     * Whether the caller may update or delete this CRM account record (crm_accounts). TenantScope also shows a tenant
+     * the customer of its own deals when another tenant owns that customer's record (leo4#1543); reading it is all
+     * that grants. Changing it stays with the owning tenant (the stored owner, not a value set on the model), the
+     * platform account and trusted callers that bypass the role check.
+     */
+    public static function mayWriteCrmAccount(Model $model): bool
+    {
+        if (!self::isolationEnabled() || UserHelper::bypassRolesCheck()) {
+            return true;
+        }
+
+        $account = UserHelper::currentAccount();
+
+        if (!$account) {
+            return false;
+        }
+
+        if (self::isPlatformAccount((int) $account->id)) {
+            return true;
+        }
+
+        $owner = $model->exists ? $model->getOriginal('owner_iam_account_id') : $model->owner_iam_account_id;
+
+        // A new record without an owner gets the current account (AccountsService::create).
+        if ($owner === null && !$model->exists) {
+            return true;
+        }
+
+        return (int) $owner === (int) $account->id;
+    }
+
+    /**
      * Fails with a 404-style exception unless the referenced parent record (a CRM account, opportunity, quote, ...)
      * is visible to the caller through the model's normal scopes (role + tenant). Creating a child record (call, note,
      * quote item, ...) for a parent the caller cannot see would plant data into another tenant's account, and the
