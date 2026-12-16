@@ -27,16 +27,26 @@ class OpportunitiesPerspectiveTransformer extends AbstractOpportunitiesPerspecti
             CacheHelper::getKey('OpportunitiesPerspective', $model->uuid, 'Transformed')
         );
 
-        if($transformed) {
-            return $transformed;
+        if(!$transformed) {
+            $transformed = parent::transform($model);
+
+            Cache::set(
+                CacheHelper::getKey('OpportunitiesPerspective', $model->uuid, 'Transformed'),
+                $transformed
+            );
         }
 
-        $transformed = parent::transform($model);
+        // The generated lookup resolves the customer through the reader's role filter, so a team member opening a
+        // colleague's deal on a shared pipeline got crm_account_id null (and the cache kept whatever the first reader
+        // got). The deal row is already visible here; its customer's uuid is resolved without the role filter, so the
+        // pipeline card can load and add the customer's notes (leo4#1543).
+        if (empty($transformed['crm_account_id']) && $model->crm_account_id) {
+            $crmAccount = \NextDeveloper\CRM\Database\Models\Accounts::withoutGlobalScope(\NextDeveloper\IAM\Database\Scopes\AuthorizationScope::class)
+                ->where('id', $model->crm_account_id)
+                ->first();
 
-        Cache::set(
-            CacheHelper::getKey('OpportunitiesPerspective', $model->uuid, 'Transformed'),
-            $transformed
-        );
+            $transformed['crm_account_id'] = $crmAccount?->uuid;
+        }
 
         return $transformed;
     }

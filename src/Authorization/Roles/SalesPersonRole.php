@@ -12,6 +12,7 @@ use NextDeveloper\CRM\Database\Models\Targets;
 use NextDeveloper\CRM\Database\Models\UserManagers;
 use NextDeveloper\CRM\Helpers\CampaignPerspectiveHelper;
 use NextDeveloper\CRM\Helpers\CustomerUsersAccessHelper;
+use NextDeveloper\CRM\Helpers\PipelineAccessHelper;
 use NextDeveloper\IAM\Authorization\Roles\AbstractRole;
 use NextDeveloper\IAM\Authorization\Roles\IAuthorizationRole;
 use NextDeveloper\IAM\Database\Models\Users;
@@ -36,10 +37,14 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
      */
     public function apply(Builder $builder, Model $model)
     {
+        // Managed customers, plus the customers of the deals on the pipelines the user is assigned to (leo4#1544).
         if($model->getTable() == 'crm_accounts_perspective' || $model->getTable() == 'crm_accounts') {
-            $builder->whereRaw('id IN       (
-                select distinct crm_account_id from crm_account_managers cam where cam.iam_user_id = ' . UserHelper::me()->id . ' and cam.iam_account_id = ' . UserHelper::currentAccount()->id . '
-            )');
+            $builder->where(function (Builder $query) use ($model) {
+                $query->whereRaw('id IN       (
+                    select distinct crm_account_id from crm_account_managers cam where cam.iam_user_id = ' . UserHelper::me()->id . ' and cam.iam_account_id = ' . UserHelper::currentAccount()->id . '
+                )');
+                $this->orAssignedPipeline($query, $model);
+            });
 
             return;
         }
@@ -76,14 +81,31 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
             return;
         }
 
-        // Own opportunities and tasks, in the current account only.
+        // Own opportunities and tasks, in the current account only, plus the deals on the pipelines the user is
+        // assigned to and the tasks of their customers (leo4#1544).
         if(
             $model->getTable() == 'crm_opportunities' ||
             $model->getTable() == 'crm_opportunities_perspective' ||
             $model->getTable() == 'crm_tasks'
         ) {
             $builder->where('iam_account_id', UserHelper::currentAccount()->id)
-                ->where('iam_user_id', UserHelper::me()->id);
+                ->where(function (Builder $query) use ($model) {
+                    $query->where('iam_user_id', UserHelper::me()->id);
+                    $this->orAssignedPipeline($query, $model);
+                });
+            return;
+        }
+
+        // Own notes, quotes, calls and meetings, plus the ones of the current account on the deals and customers of
+        // the pipelines the user is assigned to: the people of a pipeline see each other's notes (leo4#1543/#1544).
+        if(in_array($model->getTable(), ['crm_notes', 'crm_quotes', 'crm_quotes_perspective', 'crm_calls', 'crm_meetings'], true)) {
+            $builder->where(function (Builder $query) use ($model) {
+                $query->where('iam_user_id', UserHelper::me()->id)
+                    ->orWhere(function (Builder $team) use ($model) {
+                        $team->where('iam_account_id', UserHelper::currentAccount()->id);
+                        $this->andAssignedPipeline($team, $model);
+                    });
+            });
             return;
         }
 
@@ -107,6 +129,29 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
          * the owner of the model is the user itself.
          */
         if($isUserIdExists) $builder->where('iam_user_id', UserHelper::me()->id);
+    }
+
+    /**
+     * ORs "belongs to a deal on a pipeline the user is assigned to" into the query (leo4#1544).
+     */
+    protected function orAssignedPipeline(Builder $query, Model $model): void
+    {
+        $condition = PipelineAccessHelper::conditionForMe($model->getTable());
+
+        if ($condition !== null) {
+            $query->orWhereRaw(...$condition);
+        }
+    }
+
+    /**
+     * ANDs "belongs to a deal on a pipeline the user is assigned to" into the query; matches nothing when the table
+     * is not covered.
+     */
+    protected function andAssignedPipeline(Builder $query, Model $model): void
+    {
+        $condition = PipelineAccessHelper::conditionForMe($model->getTable());
+
+        $condition !== null ? $query->whereRaw(...$condition) : $query->whereRaw('1 = 0');
     }
 
     public function getLevel(): int
@@ -175,6 +220,11 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
                 return true;
             }
 
+            // A deal on a pipeline the user is assigned to (stage moves, edits; leo4#1544).
+            if (PipelineAccessHelper::grants($model)) {
+                return true;
+            }
+
             return $model->crm_account_id && AccountManagers::withoutGlobalScopes()
                 ->where('iam_user_id', UserHelper::currentUser()->id)
                 ->where('iam_account_id', UserHelper::currentAccount()->id)
@@ -184,6 +234,12 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
 
         if (! $this->isOperationAllowed($model, 'update')) {
             return false;
+        }
+
+        // The customers of the deals on a pipeline the user is assigned to, and their notes, quotes, tasks, calls and
+        // meetings: "see" and "manage" match (leo4#1544). Delete stays owner-only (checkDeletePolicy).
+        if (PipelineAccessHelper::grants($model)) {
+            return true;
         }
 
         // Projects belong to the account they were created in; any sales person of that account may update them.
