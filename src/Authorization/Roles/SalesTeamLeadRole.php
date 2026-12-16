@@ -5,6 +5,7 @@ namespace NextDeveloper\CRM\Authorization\Roles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use NextDeveloper\CRM\Database\Models\AccountManagers;
+use NextDeveloper\CRM\Helpers\PipelineAccessHelper;
 use NextDeveloper\CRM\Services\SalesTeamsService;
 use NextDeveloper\IAM\Database\Models\Users;
 use NextDeveloper\IAM\Helpers\UserHelper;
@@ -73,19 +74,26 @@ class SalesTeamLeadRole extends SeniorSalesPersonRole
         if ($table == 'crm_accounts_perspective' || $table == 'crm_accounts') {
             $ids = implode(',', $this->teamUserIds());
 
-            $builder->whereRaw('id IN (
-                select distinct cam.crm_account_id from crm_account_managers cam
-                where cam.iam_user_id in (' . $ids . ')
-                and cam.iam_account_id = ' . (int) UserHelper::currentAccount()->id . '
-                and cam.deleted_at is null
-            )');
+            // ... plus the customers of the deals on the pipelines the lead is assigned to (leo4#1544).
+            $builder->where(function (Builder $query) use ($ids, $model) {
+                $query->whereRaw('id IN (
+                    select distinct cam.crm_account_id from crm_account_managers cam
+                    where cam.iam_user_id in (' . $ids . ')
+                    and cam.iam_account_id = ' . (int) UserHelper::currentAccount()->id . '
+                    and cam.deleted_at is null
+                )');
+                $this->orAssignedPipeline($query, $model);
+            });
 
             return;
         }
 
         if (in_array($table, self::TEAM_OWNED_TABLES, true)) {
             $builder->where('iam_account_id', UserHelper::currentAccount()->id)
-                ->whereIn('iam_user_id', $this->teamUserIds());
+                ->where(function (Builder $query) use ($model) {
+                    $query->whereIn('iam_user_id', $this->teamUserIds());
+                    $this->orAssignedPipeline($query, $model);
+                });
 
             return;
         }
@@ -99,6 +107,14 @@ class SalesTeamLeadRole extends SeniorSalesPersonRole
     public function checkUpdatePolicy(Model $model, Users $users): bool
     {
         $table = $model->getTable();
+
+        // Pipeline assignment grants the same as for a sales person (leo4#1544).
+        $isOpportunity = $table == 'crm_opportunities' || $table == 'crm_opportunities_perspective';
+
+        if (($isOpportunity || in_array($table . ':update', $this->allowedOperations(), true))
+            && PipelineAccessHelper::grants($model)) {
+            return true;
+        }
 
         if (in_array($table, self::TEAM_OWNED_TABLES, true)) {
             $accountId = UserHelper::currentAccount()->id;
