@@ -83,7 +83,17 @@ class TenantScope implements Scope
         }
 
         if ($isOwner) {
-            $builder->where($table . '.owner_iam_account_id', $account->id);
+            // The tenant's own CRM records, plus the customer of each of its own deals even when another tenant owns
+            // that customer's CRM record (a deal created against an existing company): without it the deal shows no
+            // customer and its notes cannot be added (leo4#1543). Reading only; updating or deleting the record stays
+            // with the owning tenant (AccountsObserver).
+            // One IN over a UNION, not "owner = x OR id IN (...)": the OR made PostgreSQL scan every crm_accounts row
+            // (~0.4M) on each query, the UNION uses the owner and deal indexes.
+            $builder->whereIn(
+                $table . '.id',
+                DB::table('crm_accounts')->select('id')->where('owner_iam_account_id', $account->id)
+                    ->union(self::ownDealCustomerIds($account->id))
+            );
         }
 
         if ($isAccount) {
@@ -136,6 +146,19 @@ class TenantScope implements Scope
                 DB::table($parentTable)->select('id')->where($parentOwnerColumn, $account->id)
             );
         }
+    }
+
+    /**
+     * crm_accounts ids that are the customer of one of the tenant's own (not deleted) deals. Plain query builder: it is
+     * a subquery of the scope itself and must not recurse into the scope.
+     */
+    public static function ownDealCustomerIds(int $tenantAccountId): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('crm_opportunities')
+            ->select('crm_account_id')
+            ->where('iam_account_id', $tenantAccountId)
+            ->whereNotNull('crm_account_id')
+            ->whereNull('deleted_at');
     }
 
     /**
