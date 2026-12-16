@@ -22,6 +22,19 @@ class NotesService extends AbstractNotesService
      */
     public static function create(array $data)
     {
+        // A team member may add a note to the customer of a colleague's deal on a pipeline of the account
+        // (leo4#1543), although that customer is not in their own customer list. The id is resolved here, because
+        // both the visibility guard and the generated uuid lookup only see the caller's own customers.
+        $sharedCustomerId = \NextDeveloper\CRM\Helpers\SharedPipelineHelper::sharedCustomerId($data['crm_account_id'] ?? null);
+
+        if ($sharedCustomerId !== null) {
+            unset($data['crm_account_id']);
+            $data = \NextDeveloper\CRM\Helpers\TenantHelper::guardWrite($data);
+            $data['crm_account_id'] = $sharedCustomerId;
+
+            return parent::create($data);
+        }
+
         return parent::create(\NextDeveloper\CRM\Helpers\TenantHelper::guardWrite($data));
     }
 

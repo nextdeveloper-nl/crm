@@ -27,17 +27,42 @@ class NotesTransformer extends AbstractNotesTransformer
             CacheHelper::getKey('Notes', $model->uuid, 'Transformed')
         );
 
-        if($transformed) {
-            return $transformed;
+        if(!$transformed) {
+            $transformed = parent::transform($model);
+
+            Cache::set(
+                CacheHelper::getKey('Notes', $model->uuid, 'Transformed'),
+                $transformed
+            );
         }
 
-        $transformed = parent::transform($model);
+        return array_merge($transformed, self::author($model));
+    }
 
-        Cache::set(
-            CacheHelper::getKey('Notes', $model->uuid, 'Transformed'),
-            $transformed
-        );
+    /**
+     * Who wrote the note, so the team sees each other's notes on a customer with a name (leo4#1543). Resolved outside
+     * the cached payload and without the role filter: the cache is shared by every reader, and a reader may not see
+     * the author in their own user list.
+     *
+     * @return array{iam_user_id: string|null, author_name: string|null}
+     */
+    private static function author(Notes $model): array
+    {
+        static $authors = [];
 
-        return $transformed;
+        $userId = (int) $model->iam_user_id;
+
+        if (! array_key_exists($userId, $authors)) {
+            $user = \NextDeveloper\IAM\Database\Models\Users::withoutGlobalScopes()->where('id', $userId)->first();
+
+            $name = $user ? trim((string) ($user->fullname ?: trim($user->name . ' ' . $user->surname))) : '';
+
+            $authors[$userId] = [
+                'iam_user_id' => $user?->uuid,
+                'author_name' => $name !== '' ? $name : null,
+            ];
+        }
+
+        return $authors[$userId];
     }
 }

@@ -12,6 +12,7 @@ use NextDeveloper\CRM\Database\Models\Targets;
 use NextDeveloper\CRM\Database\Models\UserManagers;
 use NextDeveloper\CRM\Helpers\CampaignPerspectiveHelper;
 use NextDeveloper\CRM\Helpers\CustomerUsersAccessHelper;
+use NextDeveloper\CRM\Helpers\SharedPipelineHelper;
 use NextDeveloper\IAM\Authorization\Roles\AbstractRole;
 use NextDeveloper\IAM\Authorization\Roles\IAuthorizationRole;
 use NextDeveloper\IAM\Database\Models\Users;
@@ -76,14 +77,45 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
             return;
         }
 
-        // Own opportunities and tasks, in the current account only.
+        // Own opportunities, in the current account only, plus every opportunity that sits on a pipeline of the
+        // current account: the flow board shows those cards to the whole team, so opening one must show the deal
+        // (leo4#1543). Update and delete stay limited to own deals (checkUpdatePolicy / checkDeletePolicy).
         if(
             $model->getTable() == 'crm_opportunities' ||
-            $model->getTable() == 'crm_opportunities_perspective' ||
-            $model->getTable() == 'crm_tasks'
+            $model->getTable() == 'crm_opportunities_perspective'
         ) {
+            $accountId = (int) UserHelper::currentAccount()->id;
+            $userId = (int) UserHelper::me()->id;
+
+            $builder->where('iam_account_id', $accountId)
+                ->where(function (Builder $query) use ($accountId, $userId) {
+                    $query->where('iam_user_id', $userId)
+                        ->orWhereRaw(...SharedPipelineHelper::opportunityOnPipelineCondition($accountId));
+                });
+            return;
+        }
+
+        // Own tasks, in the current account only.
+        if($model->getTable() == 'crm_tasks') {
             $builder->where('iam_account_id', UserHelper::currentAccount()->id)
                 ->where('iam_user_id', UserHelper::me()->id);
+            return;
+        }
+
+        // Notes: own notes, plus the notes the account's team wrote on the customers this user works on (managed
+        // customers and customers of deals on a pipeline of the account), so colleagues see each other's follow-up
+        // notes (leo4#1543). Update and delete stay limited to own notes (isOwnedByMe).
+        if($model->getTable() == 'crm_notes') {
+            $accountId = (int) UserHelper::currentAccount()->id;
+            $userId = (int) UserHelper::me()->id;
+
+            $builder->where(function (Builder $query) use ($accountId, $userId) {
+                $query->where('iam_user_id', $userId)
+                    ->orWhere(function (Builder $team) use ($accountId, $userId) {
+                        $team->where('iam_account_id', $accountId)
+                            ->whereRaw(...SharedPipelineHelper::notesCustomerCondition($userId, $accountId));
+                    });
+            });
             return;
         }
 

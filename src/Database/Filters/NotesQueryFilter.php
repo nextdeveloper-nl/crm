@@ -92,11 +92,14 @@ class NotesQueryFilter extends AbstractQueryFilter
 
     public function crmAccountId($value)
     {
-            $crmAccount = \NextDeveloper\CRM\Database\Models\Accounts::where('uuid', $value)->first();
+        // Resolved without the role filter: the notes query itself is scoped by the role, and a customer that is not
+        // in the caller's customer list (a colleague's deal on a shared pipeline, leo4#1543) must still filter the
+        // notes. An unknown customer matches nothing instead of silently dropping the filter.
+        $crmAccount = \NextDeveloper\CRM\Database\Models\Accounts::withoutGlobalScope(\NextDeveloper\IAM\Database\Scopes\AuthorizationScope::class)
+            ->where('uuid', $value)
+            ->first();
 
-        if($crmAccount) {
-            return $this->builder->where('crm_account_id', '=', $crmAccount->id);
-        }
+        return $this->builder->where('crm_account_id', '=', $crmAccount ? $crmAccount->id : 0);
     }
 
         //  This is an alias function of crmAccount
