@@ -229,6 +229,77 @@ class TasksQueryFilter extends AbstractQueryFilter
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * Tasks of one project (the Projects page). Unknown or hidden project: no tasks.
+     */
+    public function crmProjectId($value)
+    {
+        $project = \NextDeveloper\CRM\Database\Models\Projects::where('uuid', $value)->first();
+
+        return $this->builder
+            ->where('object_type', \NextDeveloper\CRM\Database\Models\Projects::class)
+            ->where('object_id', $project ? $project->id : 0);
+    }
+
+    public function crm_project_id($value)
+    {
+        return $this->crmProjectId($value);
+    }
+
+    /**
+     * Tasks that belong to any project (All Tasks page).
+     */
+    public function inProjects($value)
+    {
+        if (!filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+            return $this->builder;
+        }
+
+        return $this->builder->where('object_type', \NextDeveloper\CRM\Database\Models\Projects::class);
+    }
+
+    public function in_projects($value)
+    {
+        return $this->inProjects($value);
+    }
+
+    /**
+     * Tasks assigned to the current user.
+     */
+    public function assignedToMe($value)
+    {
+        if (!filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+            return $this->builder;
+        }
+
+        return $this->builder->where('iam_user_id', \NextDeveloper\IAM\Helpers\UserHelper::me()->id);
+    }
+
+    public function assigned_to_me($value)
+    {
+        return $this->assignedToMe($value);
+    }
+
+    public function startDateStart($date)
+    {
+        return $this->builder->where('start_date', '>=', $date);
+    }
+
+    public function startDateEnd($date)
+    {
+        return $this->builder->where('start_date', '<=', $date);
+    }
+
+    public function start_date_start($value)
+    {
+        return $this->startDateStart($value);
+    }
+
+    public function start_date_end($value)
+    {
+        return $this->startDateEnd($value);
+    }
+
 
 
 

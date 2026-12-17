@@ -166,6 +166,33 @@ class ProjectsQueryFilter extends AbstractQueryFilter
     
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    public function status($value)
+    {
+        $statuses = array_intersect(explode(',', (string) $value), \NextDeveloper\CRM\Database\Models\Projects::STATUSES);
+
+        return $this->builder->whereIn('status', $statuses ?: ['']);
+    }
+
+    public function dueDateStart($date)
+    {
+        return $this->builder->where('due_date', '>=', $date);
+    }
+
+    public function dueDateEnd($date)
+    {
+        return $this->builder->where('due_date', '<=', $date);
+    }
+
+    public function due_date_start($value)
+    {
+        return $this->dueDateStart($value);
+    }
+
+    public function due_date_end($value)
+    {
+        return $this->dueDateEnd($value);
+    }
+
 
 
 

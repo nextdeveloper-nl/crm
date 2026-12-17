@@ -92,6 +92,7 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
                 ->where(function (Builder $query) use ($model) {
                     $query->where('iam_user_id', UserHelper::me()->id);
                     $this->orAssignedPipeline($query, $model);
+                    $this->orProjectTask($query, $model);
                 });
             return;
         }
@@ -134,6 +135,17 @@ class SalesPersonRole extends AbstractRole implements IAuthorizationRole
     /**
      * ORs "belongs to a deal on a pipeline the user is assigned to" into the query (leo4#1544).
      */
+    /**
+     * ORs "a task of a project" into the query: projects are shared by the account (see crm_projects above), so
+     * everyone who sees a project sees all of its tasks. Editing still follows the update/delete policies.
+     */
+    protected function orProjectTask(Builder $query, Model $model): void
+    {
+        if ($model->getTable() == 'crm_tasks') {
+            $query->orWhere('object_type', \NextDeveloper\CRM\Database\Models\Projects::class);
+        }
+    }
+
     protected function orAssignedPipeline(Builder $query, Model $model): void
     {
         $condition = PipelineAccessHelper::conditionForMe($model->getTable());

@@ -59,7 +59,18 @@ class ProjectsTransformer extends AbstractProjectsTransformer
                 'updated_at'         => $model->updated_at,
                 'deleted_at'         => $model->deleted_at,
                 'crm_opportunity_id' => $crmOpportunity ? $crmOpportunity->uuid : null,
-            ]
+                'description'        => $model->description,
+                'status'             => $model->status,
+                'start_date'         => $model->start_date,
+                'due_date'           => $model->due_date,
+                'progress'           => (int) $model->progress,
+                'sort_order'         => (int) $model->sort_order,
+                // Names for the board card and the table, so the panel needs no extra lookups.
+                'crm_account_name'   => $crmAccount ? \Illuminate\Support\Facades\DB::table('iam_accounts')->where('id', $crmAccount->iam_account_id)->value('name') : null,
+                'iam_user_name'      => $iamUser ? (trim($iamUser->name.' '.$iamUser->surname) ?: $iamUser->email) : null,
+                'crm_opportunity_name' => $crmOpportunity?->name,
+            ] + (\NextDeveloper\CRM\Services\ProjectBoardService::taskCounts([$model->id])[$model->id]
+                ?? ['task_count' => 0, 'open_task_count' => 0, 'delayed_task_count' => 0])
         );
 
         Cache::set(

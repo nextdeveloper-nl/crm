@@ -93,6 +93,7 @@ class SalesTeamLeadRole extends SeniorSalesPersonRole
                 ->where(function (Builder $query) use ($model) {
                     $query->whereIn('iam_user_id', $this->teamUserIds());
                     $this->orAssignedPipeline($query, $model);
+                    $this->orProjectTask($query, $model);
                 });
 
             return;

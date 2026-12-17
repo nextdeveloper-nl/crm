@@ -31,6 +31,12 @@ use NextDeveloper\Commons\Database\Traits\HasObject;
  * @property \Carbon\Carbon $updated_at
  * @property \Carbon\Carbon $deleted_at
  * @property integer $crm_opportunity_id
+ * @property string $description
+ * @property string $status
+ * @property \Carbon\Carbon $start_date
+ * @property \Carbon\Carbon $due_date
+ * @property integer $progress
+ * @property integer $sort_order
  */
 class Projects extends Model
 {
@@ -56,6 +62,12 @@ class Projects extends Model
             'iam_user_id',
             'iam_account_id',
             'crm_opportunity_id',
+            'description',
+            'status',
+            'start_date',
+            'due_date',
+            'progress',
+            'sort_order',
     ];
 
     /**
@@ -88,6 +100,12 @@ class Projects extends Model
     'updated_at' => 'datetime',
     'deleted_at' => 'datetime',
     'crm_opportunity_id' => 'integer',
+    'description' => 'string',
+    'status' => 'string',
+    'start_date' => 'datetime',
+    'due_date' => 'datetime',
+    'progress' => 'integer',
+    'sort_order' => 'integer',
     ];
 
     /**
@@ -99,6 +117,8 @@ class Projects extends Model
     'created_at',
     'updated_at',
     'deleted_at',
+    'start_date',
+    'due_date',
     ];
 
     /**
@@ -167,6 +187,16 @@ class Projects extends Model
     public function getHidden()
     {
         return array_values(array_unique(array_merge(parent::getHidden(), ['token'])));
+    }
+
+    public const STATUSES = ['not_started', 'in_progress', 'at_risk', 'done'];
+
+    /**
+     * Tasks of the project: crm_tasks points at it through object_type / object_id.
+     */
+    public function tasks(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Tasks::class, 'object_id')->where('object_type', self::class);
     }
 
     /**
