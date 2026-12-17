@@ -246,6 +246,11 @@ Route::prefix('crm')->group(
                 Route::get('{crm_projects}/addresses ', 'Projects\ProjectsController@addresses');
                 Route::post('{crm_projects}/addresses ', 'Projects\ProjectsController@saveAddresses');
 
+                // Projects page: task tree + links (Tasks/Timeline tabs), history, and moving a board card.
+                Route::get('/{crm_projects}/plan', 'Projects\ProjectsController@plan');
+                Route::get('/{crm_projects}/history', 'Projects\ProjectsController@history');
+                Route::post('/{crm_projects}/move', 'Projects\ProjectsController@move');
+
                 Route::get('/{crm_projects}/{subObjects}', 'Projects\ProjectsController@relatedObjects');
                 Route::get('/{crm_projects}', 'Projects\ProjectsController@show');
 

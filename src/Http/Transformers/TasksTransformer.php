@@ -33,11 +33,23 @@ class TasksTransformer extends AbstractTasksTransformer
 
         $transformed = parent::transform($model);
 
-        if($model->object_Type) {
+        if($model->object_type) {
             $object = $model->getObject();
 
             $transformed['object_type'] = $model->object_type;
             $transformed['object_id'] = $object ? $object->uuid : null;
+
+            // The All Tasks list shows the project (and its customer) next to each task.
+            if ($object instanceof \NextDeveloper\CRM\Database\Models\Projects) {
+                // crm_accounts has no name of its own: it is the customer's IAM account name.
+                $customer = \Illuminate\Support\Facades\DB::table('crm_accounts')
+                    ->join('iam_accounts', 'iam_accounts.id', '=', 'crm_accounts.iam_account_id')
+                    ->where('crm_accounts.id', $object->crm_account_id)
+                    ->first(['crm_accounts.uuid', 'iam_accounts.name']);
+
+                $transformed['project'] = ['id' => $object->uuid, 'name' => $object->name, 'status' => $object->status];
+                $transformed['crm_account'] = $customer ? ['id' => $customer->uuid, 'name' => $customer->name] : null;
+            }
         }
 
         Cache::set(

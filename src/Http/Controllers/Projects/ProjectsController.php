@@ -156,4 +156,36 @@ class ProjectsController extends AbstractController
 
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * The project's task tree and the links among its tasks (Tasks and Timeline tabs).
+     */
+    public function plan($projectsId)
+    {
+        return ResponsableFactory::makeResponse($this, \NextDeveloper\CRM\Services\ProjectBoardService::plan($projectsId));
+    }
+
+    /**
+     * What happened on the project, newest first (History tab).
+     */
+    public function history($projectsId)
+    {
+        return ResponsableFactory::makeResponse($this, \NextDeveloper\CRM\Services\ProjectBoardService::history($projectsId));
+    }
+
+    /**
+     * Moves the project card to another board column / position.
+     * Body: { status, sort_order? }
+     */
+    public function move($projectsId, \NextDeveloper\CRM\Http\Requests\Projects\ProjectsMoveRequest $request)
+    {
+        $data = $request->validated();
+
+        $model = \NextDeveloper\CRM\Services\ProjectBoardService::move(
+            $projectsId,
+            $data['status'],
+            isset($data['sort_order']) ? (int) $data['sort_order'] : null,
+        );
+
+        return ResponsableFactory::makeResponse($this, $model);
+    }
 }

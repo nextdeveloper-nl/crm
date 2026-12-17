@@ -19,6 +19,11 @@ class ProjectsCreateRequest extends AbstractFormRequest
         'token' => 'nullable|string',
         'crm_account_id' => 'required|exists:crm_accounts,uuid|uuid',
         'crm_opportunity_id' => 'nullable|exists:crm_opportunities,uuid|uuid',
+        'description' => 'nullable|string',
+        'status' => 'nullable|string|in:not_started,in_progress,at_risk,done',
+        'start_date' => 'nullable|date',
+        'due_date' => 'nullable|date|after_or_equal:start_date',
+        'sort_order' => 'nullable|integer',
         ];
     }
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE

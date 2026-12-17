@@ -55,12 +55,26 @@ class TasksService extends AbstractTasksService
             $data['description'] = '';
         }
 
+        // A subtask belongs to the same object (project, deal...) as its parent unless told otherwise.
+        if (empty($data['object_type']) && !empty($data['crm_task_id'])) {
+            $parent = \Illuminate\Support\Facades\DB::table('crm_tasks')
+                ->where('uuid', $data['crm_task_id'])
+                ->whereNull('deleted_at')
+                ->first(['object_type', 'object_id']);
+
+            if ($parent && $parent->object_type) {
+                $data['object_type'] = $parent->object_type;
+                $data['object_id'] = $parent->object_id;
+            }
+        }
+
         // Schedule fields, parent and milestone rules (leo4#1245).
         $data = TaskScheduleService::prepare(null, $data);
 
         $task = parent::create($data);
 
         TaskScheduleService::rollUp($task?->crm_task_id);
+        ProjectBoardService::rollUp(ProjectBoardService::projectIdOfTask($task?->id));
 
         return $task;
     }
@@ -98,6 +112,7 @@ class TasksService extends AbstractTasksService
         }
 
         $previousParentId = $existing?->crm_task_id;
+        $previousProjectId = ProjectBoardService::projectIdOfTask($existing?->id);
 
         $task = parent::update($id, $data);
 
@@ -108,6 +123,13 @@ class TasksService extends AbstractTasksService
             TaskScheduleService::rollUp($previousParentId);
         }
 
+        $projectId = ProjectBoardService::projectIdOfTask($task?->id);
+        ProjectBoardService::rollUp($projectId);
+
+        if ($previousProjectId && $previousProjectId !== $projectId) {
+            ProjectBoardService::rollUp($previousProjectId);
+        }
+
         self::invalidateBoards($task?->id);
 
         return $task;
@@ -115,7 +137,7 @@ class TasksService extends AbstractTasksService
 
     public static function delete($id)
     {
-        $task = \NextDeveloper\CRM\Database\Models\Tasks::withoutGlobalScopes()->where('uuid', $id)->first(['id', 'crm_task_id']);
+        $task = \NextDeveloper\CRM\Database\Models\Tasks::withoutGlobalScopes()->where('uuid', $id)->first(['id', 'crm_task_id', 'object_type', 'object_id']);
 
         $result = parent::delete($id);
 
@@ -127,6 +149,10 @@ class TasksService extends AbstractTasksService
                 ->update(['crm_task_id' => $task->crm_task_id, 'updated_at' => now()]);
 
             TaskScheduleService::rollUp($task->crm_task_id);
+
+            if ($task->object_type === \NextDeveloper\CRM\Database\Models\Projects::class) {
+                ProjectBoardService::rollUp((int) $task->object_id);
+            }
         }
 
         self::invalidateBoards($task?->id);
