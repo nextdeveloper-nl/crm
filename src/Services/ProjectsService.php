@@ -26,8 +26,8 @@ class ProjectsService extends AbstractProjectsService
     {
         $data = self::dropNullStatus($data);
         self::assertProjectUrl($data);
-        // url is optional in the API, but crm_projects.url is NOT NULL: store an empty string when none given
-        $data['url'] = $data['url'] ?? '';
+        // url is optional: a missing/blank url is stored as NULL (crm_projects.url is nullable)
+        $data['url'] = filled($data['url'] ?? null) ? $data['url'] : null;
         $data = \NextDeveloper\CRM\Helpers\TenantHelper::guardWrite($data);
 
         return parent::create(self::prepareTokenForCreate($data));
