@@ -4,6 +4,7 @@ namespace NextDeveloper\CRM\Services;
 
 
 use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use NextDeveloper\Commons\Exceptions\NotAllowedException;
 use NextDeveloper\CRM\Database\Models\Projects;
@@ -38,14 +39,19 @@ class ProjectsService extends AbstractProjectsService
         $templateId = $data['flow_template_id'] ?? null;
         unset($data['flow_template_id'], $data['flow_pipeline_id']);
 
-        $pipeline = self::provisionFlow($templateId, $data['name'] ?? null);
-        $data['flow_pipeline_id'] = $pipeline->id;
+        // One transaction around pipeline + project + back-link: a failure at any step rolls all three back, so
+        // there is never a project without its pipeline, an orphan pipeline or a half-linked pair. The
+        // transaction inside createFromTemplate() becomes a savepoint of this one (same connection).
+        return DB::transaction(function () use ($data, $templateId) {
+            $pipeline = self::provisionFlow($templateId, $data['name'] ?? null);
+            $data['flow_pipeline_id'] = $pipeline->id;
 
-        $project = parent::create(self::prepareTokenForCreate($data));
+            $project = parent::create(self::prepareTokenForCreate($data));
 
-        self::linkFlowPipelineToProject($project);
+            self::linkFlowPipelineToProject($project);
 
-        return $project;
+            return $project;
+        });
     }
 
     /**
