@@ -155,6 +155,9 @@ return [
         ],
     ],
 
+    // Pipeline template (flow.pipeline_templates) a new project gets its stages from: To do / In progress / Review / Done.
+    'project_flow_template' => 'blank-project',
+
     'campaign_flow_templates' => [
         'sales'     => 'b2b-sales',
         'marketing' => 'email-marketing',

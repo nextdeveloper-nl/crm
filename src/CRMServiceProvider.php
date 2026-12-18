@@ -106,6 +106,7 @@ class CRMServiceProvider extends AbstractServiceProvider {
                 \NextDeveloper\CRM\Console\Commands\LeadIntakeTokenCommand::class,
                 \NextDeveloper\CRM\Console\Commands\EncryptProjectTokensCommand::class,
                 \NextDeveloper\CRM\Console\Commands\RefreshProjectStatusesCommand::class,
+                \NextDeveloper\CRM\Console\Commands\BackfillProjectPipelinesCommand::class,
             ]);
         }
     }

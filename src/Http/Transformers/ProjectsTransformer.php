@@ -43,6 +43,10 @@ class ProjectsTransformer extends AbstractProjectsTransformer
         $iamUser = Users::where('id', $model->iam_user_id)->first();
         $iamAccount = IamAccounts::where('id', $model->iam_account_id)->first();
         $crmOpportunity = Opportunities::where('id', $model->crm_opportunity_id)->first();
+        // The project's own flow pipeline: its stages are the board columns, its tasks the cards.
+        $flowPipeline = $model->flow_pipeline_id
+            ? \NextDeveloper\Flow\Database\Models\Pipelines::withoutGlobalScopes()->where('id', $model->flow_pipeline_id)->first(['uuid'])
+            : null;
 
         $transformed = $this->buildPayload(
             [
@@ -59,6 +63,7 @@ class ProjectsTransformer extends AbstractProjectsTransformer
                 'updated_at'         => $model->updated_at,
                 'deleted_at'         => $model->deleted_at,
                 'crm_opportunity_id' => $crmOpportunity ? $crmOpportunity->uuid : null,
+                'flow_pipeline_id'   => $flowPipeline?->uuid,
                 'description'        => $model->description,
                 'status'             => $model->status,
                 'start_date'         => $model->start_date,

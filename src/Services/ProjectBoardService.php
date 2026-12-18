@@ -9,6 +9,8 @@ use NextDeveloper\Commons\Database\GlobalScopes\LimitScope;
 use NextDeveloper\Commons\Exceptions\NotAllowedException;
 use NextDeveloper\CRM\Database\Models\Projects;
 use NextDeveloper\CRM\Database\Models\Tasks;
+use NextDeveloper\Flow\Database\Models\Pipelines;
+use NextDeveloper\Flow\Database\Models\Stages;
 use NextDeveloper\IAM\Database\Models\Users;
 use NextDeveloper\IAM\Helpers\UserHelper;
 
@@ -45,7 +47,7 @@ class ProjectBoardService
             return;
         }
 
-        $project = DB::table('crm_projects')->where('id', $projectId)->first(['id', 'uuid', 'start_date', 'due_date', 'progress']);
+        $project = DB::table('crm_projects')->where('id', $projectId)->first(['id', 'uuid', 'start_date', 'due_date', 'progress', 'status', 'flow_pipeline_id']);
 
         if (!$project) {
             return;
@@ -61,6 +63,9 @@ class ProjectBoardService
         CacheHelper::deleteKeys('Projects', $project->uuid);
 
         if ($tasks->isEmpty()) {
+            // Without tasks a pipeline project has not started.
+            self::storeDerivedStatus($project, 'not_started');
+
             return;
         }
 
@@ -94,6 +99,56 @@ class ProjectBoardService
         if (!$isSame) {
             DB::table('crm_projects')->where('id', $projectId)->update($rolled + ['updated_at' => now()]);
         }
+
+        self::storeDerivedStatus($project, self::derivedStatus($project));
+    }
+
+    /**
+     * The status of a project with a pipeline follows its stages (a won stage = done):
+     * done when every task sits in a won stage, at_risk when an open task is delayed, in_progress once any task
+     * left the first stage (or is finished), not_started otherwise. Projects without a pipeline keep the
+     * status users move by hand.
+     */
+    public static function derivedStatus(object $project): string
+    {
+        $cards = DB::table('crm_tasks as t')
+            ->join('flow_items as i', function ($join) use ($project) {
+                $join->on('i.object_id', '=', 't.id')
+                    ->where('i.object_type', 'NextDeveloper\\CRM\\Tasks')
+                    ->where('i.flow_pipeline_id', $project->flow_pipeline_id)
+                    ->whereNull('i.deleted_at');
+            })
+            ->join('flow_stages as s', 's.id', '=', 'i.flow_stage_id')
+            ->whereNull('t.deleted_at')
+            ->get(['t.is_delayed', 't.is_finished', 's.is_won', 's.position']);
+
+        if ($cards->isEmpty()) {
+            return 'not_started';
+        }
+
+        if ($cards->every(fn ($card) => $card->is_won)) {
+            return 'done';
+        }
+
+        if ($cards->contains(fn ($card) => $card->is_delayed && !$card->is_won)) {
+            return 'at_risk';
+        }
+
+        return $cards->contains(fn ($card) => $card->is_won || (int) $card->position > 0) ? 'in_progress' : 'not_started';
+    }
+
+    /**
+     * Writes the derived status of a project that has a pipeline (and drops its cached payload).
+     */
+    private static function storeDerivedStatus(object $project, string $status): void
+    {
+        if (!$project->flow_pipeline_id || $project->status === $status) {
+            return;
+        }
+
+        DB::table('crm_projects')->where('id', $project->id)->update(['status' => $status, 'updated_at' => now()]);
+
+        CacheHelper::deleteKeys('Projects', $project->uuid);
     }
 
     /**
@@ -119,6 +174,27 @@ class ProjectBoardService
             ->get(['id', 'uuid', 'name', 'surname', 'email'])
             ->keyBy('id');
 
+        // The project's pipeline: its stages, and the card (item + stage) of each task.
+        $pipeline = $project->flow_pipeline_id
+            ? Pipelines::withoutGlobalScopes()->where('id', $project->flow_pipeline_id)->first(['id', 'uuid'])
+            : null;
+
+        $stages = $pipeline
+            ? Stages::withoutGlobalScopes()->where('flow_pipeline_id', $pipeline->id)->whereNull('deleted_at')
+                ->orderBy('position')->get(['id', 'uuid', 'name', 'color', 'is_won', 'is_lost'])
+            : collect();
+
+        $stageUuids = $stages->pluck('uuid', 'id');
+
+        $cards = $pipeline
+            ? DB::table('flow_items')
+                ->where('flow_pipeline_id', $pipeline->id)
+                ->where('object_type', 'NextDeveloper\\CRM\\Tasks')
+                ->whereNull('deleted_at')
+                ->get(['uuid', 'flow_stage_id', 'object_id'])
+                ->keyBy('object_id')
+            : collect();
+
         $childrenOf = [];
 
         foreach ($tasks as $task) {
@@ -133,9 +209,10 @@ class ProjectBoardService
         unset($siblings);
 
         $rows = [];
-        $walk = function (int $parentKey, int $depth) use (&$walk, &$rows, $childrenOf, $tasks, $assignees) {
+        $walk = function (int $parentKey, int $depth) use (&$walk, &$rows, $childrenOf, $tasks, $assignees, $cards, $stageUuids) {
             foreach ($childrenOf[$parentKey] ?? [] as $task) {
                 $assignee = $assignees->get($task->iam_user_id);
+                $card = $cards->get($task->id);
 
                 $rows[] = [
                     'id'              => $task->uuid,
@@ -154,6 +231,9 @@ class ProjectBoardService
                     'parent_id'       => $parentKey ? $tasks->get($parentKey)?->uuid : null,
                     'depth'           => $depth,
                     'has_subtasks'    => !empty($childrenOf[$task->id]),
+                    // The task's card on the project's pipeline: move it with PATCH /flow/items/{item_id}.
+                    'item_id'         => $card?->uuid,
+                    'stage_id'        => $card ? $stageUuids->get($card->flow_stage_id) : null,
                     'assignee'        => $assignee ? [
                         'id'       => $assignee->uuid,
                         'fullname' => trim($assignee->name.' '.$assignee->surname) ?: $assignee->email,
@@ -186,7 +266,15 @@ class ProjectBoardService
                 'progress'   => (int) $project->progress,
                 'start_date' => $project->start_date?->toIso8601String(),
                 'due_date'   => $project->due_date?->toIso8601String(),
+                'flow_pipeline_id' => $pipeline?->uuid,
             ],
+            'stages'       => $stages->map(fn ($stage) => [
+                'id'      => $stage->uuid,
+                'name'    => $stage->name,
+                'color'   => $stage->color,
+                'is_won'  => (bool) $stage->is_won,
+                'is_lost' => (bool) $stage->is_lost,
+            ])->values()->all(),
             'tasks'        => $rows,
             'dependencies' => $dependencies,
         ];
@@ -255,6 +343,11 @@ class ProjectBoardService
             throw new NotAllowedException('You cannot move this project.');
         }
 
+        // The status of a project with a pipeline follows its stages: only the order can be changed by hand.
+        if ($project->flow_pipeline_id && $status !== $project->status) {
+            throw new NotAllowedException('The status of this project follows its stages. Move its tasks between stages instead.');
+        }
+
         $project->status = $status;
 
         if ($sortOrder !== null) {
@@ -310,16 +403,16 @@ class ProjectBoardService
             }
         }
 
-        // Their projects' cached payloads carry the late-task count.
+        // Their projects: the roll-up drops the cached payload (it carries the late-task count) and
+        // re-derives the status of projects with a pipeline (at_risk starts and ends with late tasks).
         $changed = $lateTasks->merge($onTrack);
 
         if ($changed->isNotEmpty()) {
-            $projectUuids = DB::table('crm_projects')
-                ->whereIn('id', DB::table('crm_tasks')->whereIn('uuid', $changed)->select('object_id'))
-                ->pluck('uuid');
+            $projectIds = DB::table('crm_tasks')->whereIn('uuid', $changed)
+                ->where('object_type', Projects::class)->distinct()->pluck('object_id');
 
-            foreach ($projectUuids as $uuid) {
-                CacheHelper::deleteKeys('Projects', $uuid);
+            foreach ($projectIds as $projectId) {
+                self::rollUp((int) $projectId);
             }
         }
 

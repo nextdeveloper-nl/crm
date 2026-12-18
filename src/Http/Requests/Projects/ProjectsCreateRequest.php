@@ -25,6 +25,8 @@ class ProjectsCreateRequest extends AbstractFormRequest
         'start_date' => 'nullable|date',
         'due_date' => 'nullable|date|after_or_equal:start_date',
         'sort_order' => 'nullable|integer',
+        // Optional pipeline template (flow.pipeline_templates, kind project); defaults to config crm.project_flow_template.
+        'flow_template_id' => 'nullable|string',
         ];
     }
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
