@@ -21,7 +21,7 @@ use NextDeveloper\Commons\Database\Traits\HasObject;
  * @property integer $id
  * @property string $uuid
  * @property string $name
- * @property string $url
+ * @property string|null $url
  * @property string $project_id
  * @property string $token
  * @property integer $crm_account_id

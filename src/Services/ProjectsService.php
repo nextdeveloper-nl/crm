@@ -24,7 +24,7 @@ class ProjectsService extends AbstractProjectsService
 
     public static function create(array $data)
     {
-        $data = self::dropNullStatus($data);
+        $data = self::blankUrlToNull(self::dropNullStatus($data));
         self::assertProjectUrl($data);
         $data = \NextDeveloper\CRM\Helpers\TenantHelper::guardWrite($data);
 
@@ -33,7 +33,7 @@ class ProjectsService extends AbstractProjectsService
 
     public static function update($id, array $data)
     {
-        $data = self::dropNullStatus($data);
+        $data = self::blankUrlToNull(self::dropNullStatus($data));
         self::assertProjectUrl($data);
         $data = \NextDeveloper\CRM\Helpers\TenantHelper::guardWrite($data);
 
@@ -50,6 +50,21 @@ class ProjectsService extends AbstractProjectsService
     {
         if (array_key_exists('status', $data) && blank($data['status'])) {
             unset($data['status']);
+        }
+
+        return $data;
+    }
+
+    /**
+     * The repository is optional: a blank url is stored as NULL.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function blankUrlToNull(array $data): array
+    {
+        if (array_key_exists('url', $data) && blank($data['url'])) {
+            $data['url'] = null;
         }
 
         return $data;
@@ -113,6 +128,12 @@ class ProjectsService extends AbstractProjectsService
     public static function getByRef($ref): ?Projects
     {
         $model = parent::getByRef($ref);
+
+        if ($model && blank($model->url)) {
+            $model->issues = [];
+
+            return $model;
+        }
 
         if ($model) {
             try {
