@@ -166,6 +166,22 @@ class ProjectsQueryFilter extends AbstractQueryFilter
     
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
+    /**
+     * The project of a flow pipeline: ?flow_pipeline_id=<pipeline uuid>.
+     */
+    public function flowPipelineId($value)
+    {
+        $flowPipeline = \NextDeveloper\Flow\Database\Models\Pipelines::where('uuid', $value)->first();
+
+        return $this->builder->where('flow_pipeline_id', '=', $flowPipeline?->id ?? 0);
+    }
+
+    //  Alias of flowPipelineId
+    public function flow_pipeline_id($value)
+    {
+        return $this->flowPipelineId($value);
+    }
+
     public function status($value)
     {
         $statuses = array_intersect(explode(',', (string) $value), \NextDeveloper\CRM\Database\Models\Projects::STATUSES);

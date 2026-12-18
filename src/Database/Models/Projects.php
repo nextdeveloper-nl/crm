@@ -68,6 +68,7 @@ class Projects extends Model
             'due_date',
             'progress',
             'sort_order',
+            'flow_pipeline_id',
     ];
 
     /**
@@ -106,6 +107,7 @@ class Projects extends Model
     'due_date' => 'datetime',
     'progress' => 'integer',
     'sort_order' => 'integer',
+    'flow_pipeline_id' => 'integer',
     ];
 
     /**

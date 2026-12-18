@@ -20,8 +20,10 @@ CREATE TABLE crm_projects (
     due_date            timestamp with time zone,
     progress            integer NOT NULL DEFAULT 0,
     sort_order          integer NOT NULL DEFAULT 0,
+    flow_pipeline_id    bigint,
     CONSTRAINT crm_projects_status_check CHECK (status IN ('not_started', 'in_progress', 'at_risk', 'done')),
     CONSTRAINT crm_projects_progress_check CHECK (progress BETWEEN 0 AND 100),
     CONSTRAINT crm_projects_schedule_order_check CHECK (start_date IS NULL OR due_date IS NULL OR due_date >= start_date),
+    CONSTRAINT crm_projects_flow_pipeline_id_fkey FOREIGN KEY (flow_pipeline_id) REFERENCES flow_pipelines(id) ON DELETE SET NULL,
     CONSTRAINT crm_projects_pkey PRIMARY KEY (id)
 );

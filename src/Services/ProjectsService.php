@@ -5,7 +5,10 @@ namespace NextDeveloper\CRM\Services;
 
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Facades\Log;
+use NextDeveloper\Commons\Exceptions\NotAllowedException;
 use NextDeveloper\CRM\Database\Models\Projects;
+use NextDeveloper\Flow\Database\Models\Pipelines;
+use NextDeveloper\Flow\Services\PipelinesService;
 use NextDeveloper\CRM\Services\AbstractServices\AbstractProjectsService;
 use NextDeveloper\CRM\Services\Clients\ProjectClientService;
 
@@ -30,7 +33,59 @@ class ProjectsService extends AbstractProjectsService
         $data['url'] = filled($data['url'] ?? null) ? $data['url'] : null;
         $data = \NextDeveloper\CRM\Helpers\TenantHelper::guardWrite($data);
 
-        return parent::create(self::prepareTokenForCreate($data));
+        // Every project is its own flow pipeline. The pipeline is created first (it needs no project row)
+        // and the project row stores its id; a client can not hand in a pipeline of its own.
+        $templateId = $data['flow_template_id'] ?? null;
+        unset($data['flow_template_id'], $data['flow_pipeline_id']);
+
+        $pipeline = self::provisionFlow($templateId, $data['name'] ?? null);
+        $data['flow_pipeline_id'] = $pipeline->id;
+
+        $project = parent::create(self::prepareTokenForCreate($data));
+
+        self::linkFlowPipelineToProject($project);
+
+        return $project;
+    }
+
+    /**
+     * Creates the project's pipeline from a template (default config crm.project_flow_template:
+     * To do / In progress / Review / Done, Done is won).
+     *
+     * @throws NotAllowedException when the template is unknown or is not a project template
+     */
+    public static function provisionFlow(?string $templateId, ?string $name): Pipelines
+    {
+        $templateId = $templateId ?: config('crm.project_flow_template', 'blank-project');
+        $template = config("flow.pipeline_templates.{$templateId}");
+
+        if (!$template || ($template['kind'] ?? null) !== PipelinesService::KIND_PROJECT) {
+            throw new NotAllowedException("Pipeline template '{$templateId}' is not a project template.");
+        }
+
+        return PipelinesService::createFromTemplate($templateId, $name, PipelinesService::KIND_PROJECT);
+    }
+
+    /**
+     * The pipeline is created before the project row exists, so its object_id could not be set then.
+     * Point the pipeline's object_type / object_id back at the project (same as campaigns).
+     */
+    public static function linkFlowPipelineToProject(Projects $project): void
+    {
+        if (!$project->flow_pipeline_id) {
+            return;
+        }
+
+        $pipeline = Pipelines::withoutGlobalScopes()->where('id', $project->flow_pipeline_id)->first();
+
+        if (!$pipeline) {
+            return;
+        }
+
+        PipelinesService::update($pipeline->uuid, [
+            'object_type' => str_replace('\\Database\\Models', '', get_class($project)),
+            'object_id'   => $project->id,
+        ]);
     }
 
     public static function update($id, array $data)
@@ -39,7 +94,41 @@ class ProjectsService extends AbstractProjectsService
         self::assertProjectUrl($data);
         $data = \NextDeveloper\CRM\Helpers\TenantHelper::guardWrite($data);
 
-        return parent::update($id, self::prepareTokenForUpdate($data));
+        // The pipeline is set once at creation; a client never re-points it.
+        unset($data['flow_pipeline_id'], $data['flow_template_id']);
+
+        $project = parent::update($id, self::prepareTokenForUpdate($data));
+
+        // Renaming the project renames its pipeline.
+        if (array_key_exists('name', $data) && $project?->flow_pipeline_id) {
+            $pipeline = Pipelines::withoutGlobalScopes()->where('id', $project->flow_pipeline_id)->first();
+
+            if ($pipeline && $pipeline->name !== $project->name) {
+                PipelinesService::update($pipeline->uuid, ['name' => $project->name]);
+            }
+        }
+
+        return $project;
+    }
+
+    /**
+     * Deleting a project deletes (soft) its pipeline. The tasks themselves are kept.
+     */
+    public static function delete($id)
+    {
+        $project = Projects::where('uuid', $id)->first();
+
+        $result = parent::delete($id);
+
+        if ($project?->flow_pipeline_id) {
+            $pipeline = Pipelines::withoutGlobalScopes()->where('id', $project->flow_pipeline_id)->first();
+
+            if ($pipeline) {
+                PipelinesService::delete($pipeline->uuid);
+            }
+        }
+
+        return $result;
     }
 
     /**
