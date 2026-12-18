@@ -14,7 +14,8 @@ class ProjectsCreateRequest extends AbstractFormRequest
     {
         return [
             'name' => 'required|string',
-        'url' => 'required|string',
+        // url is optional: customers are not forced to attach a URL to a project
+        'url' => 'nullable|string',
         'project_id' => 'nullable|string',
         'token' => 'nullable|string',
         'crm_account_id' => 'required|exists:crm_accounts,uuid|uuid',

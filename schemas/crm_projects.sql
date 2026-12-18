@@ -4,7 +4,7 @@ CREATE TABLE crm_projects (
     id                  bigint NOT NULL DEFAULT nextval('crm_projects_id_seq'::regclass),
     uuid                uuid DEFAULT gen_random_uuid(),
     name                text NOT NULL,
-    url                 text NOT NULL,
+    url                 text,
     project_id          text,
     token               text,
     crm_account_id      bigint NOT NULL,
