@@ -21,9 +21,12 @@ CREATE TABLE crm_projects (
     progress            integer NOT NULL DEFAULT 0,
     sort_order          integer NOT NULL DEFAULT 0,
     flow_pipeline_id    bigint,
+    slip_threshold_days integer,
+    forecast_alerts_enabled boolean NOT NULL DEFAULT true,
     CONSTRAINT crm_projects_status_check CHECK (status IN ('not_started', 'in_progress', 'at_risk', 'done')),
     CONSTRAINT crm_projects_progress_check CHECK (progress BETWEEN 0 AND 100),
     CONSTRAINT crm_projects_schedule_order_check CHECK (start_date IS NULL OR due_date IS NULL OR due_date >= start_date),
+    CONSTRAINT crm_projects_slip_threshold_check CHECK (slip_threshold_days IS NULL OR slip_threshold_days BETWEEN 1 AND 60),
     CONSTRAINT crm_projects_flow_pipeline_id_fkey FOREIGN KEY (flow_pipeline_id) REFERENCES flow_pipelines(id) ON DELETE SET NULL,
     CONSTRAINT crm_projects_pkey PRIMARY KEY (id)
 );

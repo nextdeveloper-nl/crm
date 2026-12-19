@@ -173,6 +173,18 @@ class ProjectsController extends AbstractController
     }
 
     /**
+     * The saved daily forecasts of the project, newest first: forecast finish, milestone forecasts, slip causes and the
+     * warnings sent (trend line and alert history on the Projects page). ?days=30, at most 365.
+     */
+    public function forecasts($projectsId, \Illuminate\Http\Request $request)
+    {
+        return ResponsableFactory::makeResponse(
+            $this,
+            \NextDeveloper\CRM\Services\ProjectForecastsService::history($projectsId, (int) $request->query('days', 30))
+        );
+    }
+
+    /**
      * Moves the project card to another board column / position.
      * Body: { status, sort_order? }
      */

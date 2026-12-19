@@ -70,6 +70,11 @@ class ProjectsTransformer extends AbstractProjectsTransformer
                 'due_date'           => $model->due_date,
                 'progress'           => (int) $model->progress,
                 'sort_order'         => (int) $model->sort_order,
+                // start_date and due_date are computed from the project's tasks once it has any; only an empty project is edited by hand.
+                'dates_computed'     => (\NextDeveloper\CRM\Services\ProjectBoardService::taskCounts([$model->id])[$model->id]['task_count'] ?? 0) > 0,
+                // Early warning on a slipping forecast (only projects with a Flow pipeline are covered).
+                'slip_threshold_days'     => $model->slip_threshold_days,
+                'forecast_alerts_enabled' => (bool) $model->forecast_alerts_enabled,
                 // Names for the board card and the table, so the panel needs no extra lookups.
                 'crm_account_name'   => $crmAccount ? \Illuminate\Support\Facades\DB::table('iam_accounts')->where('id', $crmAccount->iam_account_id)->value('name') : null,
                 'iam_user_name'      => $iamUser ? (trim($iamUser->name.' '.$iamUser->surname) ?: $iamUser->email) : null,

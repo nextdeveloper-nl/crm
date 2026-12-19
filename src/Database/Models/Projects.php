@@ -69,6 +69,8 @@ class Projects extends Model
             'progress',
             'sort_order',
             'flow_pipeline_id',
+            'slip_threshold_days',
+            'forecast_alerts_enabled',
     ];
 
     /**
@@ -108,6 +110,8 @@ class Projects extends Model
     'progress' => 'integer',
     'sort_order' => 'integer',
     'flow_pipeline_id' => 'integer',
+    'slip_threshold_days' => 'integer',
+    'forecast_alerts_enabled' => 'boolean',
     ];
 
     /**
