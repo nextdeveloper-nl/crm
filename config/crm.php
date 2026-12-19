@@ -70,6 +70,8 @@ return [
             'crm_sales_teams'                      => 'iam_account_id',
             'crm_sales_team_members'               => 'iam_account_id',
             'crm_task_dependencies'                => 'iam_account_id',
+            //  daily forecast snapshots of a project (early warning on slip): a tenant sees its own
+            'crm_project_forecasts'                => 'iam_account_id',
             //  audit trail of account responsible changes (added with the account-responsibles feature): a tenant sees its own
             'crm_account_manager_changes'          => 'iam_account_id',
             //  Message content: only the tenant's OWN account messages. Not the owned customers': owning a CRM record

@@ -25,6 +25,8 @@ class ProjectsUpdateRequest extends AbstractFormRequest
         'start_date' => 'nullable|date',
         'due_date' => 'nullable|date|after_or_equal:start_date',
         'sort_order' => 'nullable|integer',
+        'slip_threshold_days' => 'nullable|integer|min:1|max:60',
+        'forecast_alerts_enabled' => 'sometimes|boolean',
         ];
     }
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
