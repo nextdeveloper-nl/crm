@@ -7,10 +7,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Industries\IndustriesController@index');
                 Route::get('/actions', 'Industries\IndustriesController@getActions');
 
-                Route::get('{crm_industries}/tags ', 'Industries\IndustriesController@tags');
-                Route::post('{crm_industries}/tags ', 'Industries\IndustriesController@saveTags');
-                Route::get('{crm_industries}/addresses ', 'Industries\IndustriesController@addresses');
-                Route::post('{crm_industries}/addresses ', 'Industries\IndustriesController@saveAddresses');
+                Route::get('{crm_industries}/tags', 'Industries\IndustriesController@tags');
+                Route::post('{crm_industries}/tags', 'Industries\IndustriesController@saveTags');
+                Route::get('{crm_industries}/addresses', 'Industries\IndustriesController@addresses');
+                Route::post('{crm_industries}/addresses', 'Industries\IndustriesController@saveAddresses');
 
                 Route::get('/{crm_industries}/{subObjects}', 'Industries\IndustriesController@relatedObjects');
                 Route::get('/{crm_industries}', 'Industries\IndustriesController@show');
@@ -28,10 +28,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'AccountManagers\AccountManagersController@index');
                 Route::get('/actions', 'AccountManagers\AccountManagersController@getActions');
 
-                Route::get('{crm_account_managers}/tags ', 'AccountManagers\AccountManagersController@tags');
-                Route::post('{crm_account_managers}/tags ', 'AccountManagers\AccountManagersController@saveTags');
-                Route::get('{crm_account_managers}/addresses ', 'AccountManagers\AccountManagersController@addresses');
-                Route::post('{crm_account_managers}/addresses ', 'AccountManagers\AccountManagersController@saveAddresses');
+                Route::get('{crm_account_managers}/tags', 'AccountManagers\AccountManagersController@tags');
+                Route::post('{crm_account_managers}/tags', 'AccountManagers\AccountManagersController@saveTags');
+                Route::get('{crm_account_managers}/addresses', 'AccountManagers\AccountManagersController@addresses');
+                Route::post('{crm_account_managers}/addresses', 'AccountManagers\AccountManagersController@saveAddresses');
 
                 Route::get('/{crm_account_managers}/{subObjects}', 'AccountManagers\AccountManagersController@relatedObjects');
                 Route::get('/{crm_account_managers}', 'AccountManagers\AccountManagersController@show');
@@ -49,10 +49,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Accounts\AccountsController@index');
                 Route::get('/actions', 'Accounts\AccountsController@getActions');
 
-                Route::get('{crm_accounts}/tags ', 'Accounts\AccountsController@tags');
-                Route::post('{crm_accounts}/tags ', 'Accounts\AccountsController@saveTags');
-                Route::get('{crm_accounts}/addresses ', 'Accounts\AccountsController@addresses');
-                Route::post('{crm_accounts}/addresses ', 'Accounts\AccountsController@saveAddresses');
+                Route::get('{crm_accounts}/tags', 'Accounts\AccountsController@tags');
+                Route::post('{crm_accounts}/tags', 'Accounts\AccountsController@saveTags');
+                Route::get('{crm_accounts}/addresses', 'Accounts\AccountsController@addresses');
+                Route::post('{crm_accounts}/addresses', 'Accounts\AccountsController@saveAddresses');
 
                 // Must stay before the {subObjects} wildcard: contacts + platform users of the account
                 Route::get('/{crm_accounts}/people', 'AccountContacts\AccountContactsController@people');
@@ -73,10 +73,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Calls\CallsController@index');
                 Route::get('/actions', 'Calls\CallsController@getActions');
 
-                Route::get('{crm_calls}/tags ', 'Calls\CallsController@tags');
-                Route::post('{crm_calls}/tags ', 'Calls\CallsController@saveTags');
-                Route::get('{crm_calls}/addresses ', 'Calls\CallsController@addresses');
-                Route::post('{crm_calls}/addresses ', 'Calls\CallsController@saveAddresses');
+                Route::get('{crm_calls}/tags', 'Calls\CallsController@tags');
+                Route::post('{crm_calls}/tags', 'Calls\CallsController@saveTags');
+                Route::get('{crm_calls}/addresses', 'Calls\CallsController@addresses');
+                Route::post('{crm_calls}/addresses', 'Calls\CallsController@saveAddresses');
 
                 Route::get('/{crm_calls}/{subObjects}', 'Calls\CallsController@relatedObjects');
                 Route::get('/{crm_calls}', 'Calls\CallsController@show');
@@ -94,10 +94,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'EmailTemplates\EmailTemplatesController@index');
                 Route::get('/actions', 'EmailTemplates\EmailTemplatesController@getActions');
 
-                Route::get('{crm_email_templates}/tags ', 'EmailTemplates\EmailTemplatesController@tags');
-                Route::post('{crm_email_templates}/tags ', 'EmailTemplates\EmailTemplatesController@saveTags');
-                Route::get('{crm_email_templates}/addresses ', 'EmailTemplates\EmailTemplatesController@addresses');
-                Route::post('{crm_email_templates}/addresses ', 'EmailTemplates\EmailTemplatesController@saveAddresses');
+                Route::get('{crm_email_templates}/tags', 'EmailTemplates\EmailTemplatesController@tags');
+                Route::post('{crm_email_templates}/tags', 'EmailTemplates\EmailTemplatesController@saveTags');
+                Route::get('{crm_email_templates}/addresses', 'EmailTemplates\EmailTemplatesController@addresses');
+                Route::post('{crm_email_templates}/addresses', 'EmailTemplates\EmailTemplatesController@saveAddresses');
 
                 Route::get('/{crm_email_templates}/{subObjects}', 'EmailTemplates\EmailTemplatesController@relatedObjects');
                 Route::get('/{crm_email_templates}', 'EmailTemplates\EmailTemplatesController@show');
@@ -115,10 +115,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Meetings\MeetingsController@index');
                 Route::get('/actions', 'Meetings\MeetingsController@getActions');
 
-                Route::get('{crm_meetings}/tags ', 'Meetings\MeetingsController@tags');
-                Route::post('{crm_meetings}/tags ', 'Meetings\MeetingsController@saveTags');
-                Route::get('{crm_meetings}/addresses ', 'Meetings\MeetingsController@addresses');
-                Route::post('{crm_meetings}/addresses ', 'Meetings\MeetingsController@saveAddresses');
+                Route::get('{crm_meetings}/tags', 'Meetings\MeetingsController@tags');
+                Route::post('{crm_meetings}/tags', 'Meetings\MeetingsController@saveTags');
+                Route::get('{crm_meetings}/addresses', 'Meetings\MeetingsController@addresses');
+                Route::post('{crm_meetings}/addresses', 'Meetings\MeetingsController@saveAddresses');
 
                 Route::get('/{crm_meetings}/{subObjects}', 'Meetings\MeetingsController@relatedObjects');
                 Route::get('/{crm_meetings}', 'Meetings\MeetingsController@show');
@@ -167,10 +167,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Notes\NotesController@index');
                 Route::get('/actions', 'Notes\NotesController@getActions');
 
-                Route::get('{crm_notes}/tags ', 'Notes\NotesController@tags');
-                Route::post('{crm_notes}/tags ', 'Notes\NotesController@saveTags');
-                Route::get('{crm_notes}/addresses ', 'Notes\NotesController@addresses');
-                Route::post('{crm_notes}/addresses ', 'Notes\NotesController@saveAddresses');
+                Route::get('{crm_notes}/tags', 'Notes\NotesController@tags');
+                Route::post('{crm_notes}/tags', 'Notes\NotesController@saveTags');
+                Route::get('{crm_notes}/addresses', 'Notes\NotesController@addresses');
+                Route::post('{crm_notes}/addresses', 'Notes\NotesController@saveAddresses');
 
                 Route::get('/{crm_notes}/{subObjects}', 'Notes\NotesController@relatedObjects');
                 Route::get('/{crm_notes}', 'Notes\NotesController@show');
@@ -220,10 +220,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Offerings\OfferingsController@index');
                 Route::get('/actions', 'Offerings\OfferingsController@getActions');
 
-                Route::get('{crm_offerings}/tags ', 'Offerings\OfferingsController@tags');
-                Route::post('{crm_offerings}/tags ', 'Offerings\OfferingsController@saveTags');
-                Route::get('{crm_offerings}/addresses ', 'Offerings\OfferingsController@addresses');
-                Route::post('{crm_offerings}/addresses ', 'Offerings\OfferingsController@saveAddresses');
+                Route::get('{crm_offerings}/tags', 'Offerings\OfferingsController@tags');
+                Route::post('{crm_offerings}/tags', 'Offerings\OfferingsController@saveTags');
+                Route::get('{crm_offerings}/addresses', 'Offerings\OfferingsController@addresses');
+                Route::post('{crm_offerings}/addresses', 'Offerings\OfferingsController@saveAddresses');
 
                 Route::get('/{crm_offerings}/{subObjects}', 'Offerings\OfferingsController@relatedObjects');
                 Route::get('/{crm_offerings}', 'Offerings\OfferingsController@show');
@@ -241,10 +241,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Projects\ProjectsController@index');
                 Route::get('/actions', 'Projects\ProjectsController@getActions');
 
-                Route::get('{crm_projects}/tags ', 'Projects\ProjectsController@tags');
-                Route::post('{crm_projects}/tags ', 'Projects\ProjectsController@saveTags');
-                Route::get('{crm_projects}/addresses ', 'Projects\ProjectsController@addresses');
-                Route::post('{crm_projects}/addresses ', 'Projects\ProjectsController@saveAddresses');
+                Route::get('{crm_projects}/tags', 'Projects\ProjectsController@tags');
+                Route::post('{crm_projects}/tags', 'Projects\ProjectsController@saveTags');
+                Route::get('{crm_projects}/addresses', 'Projects\ProjectsController@addresses');
+                Route::post('{crm_projects}/addresses', 'Projects\ProjectsController@saveAddresses');
 
                 // Projects page: task tree + links (Tasks/Timeline tabs), history, and moving a board card.
                 Route::get('/{crm_projects}/plan', 'Projects\ProjectsController@plan');
@@ -268,10 +268,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Quotes\QuotesController@index');
                 Route::get('/actions', 'Quotes\QuotesController@getActions');
 
-                Route::get('{crm_quotes}/tags ', 'Quotes\QuotesController@tags');
-                Route::post('{crm_quotes}/tags ', 'Quotes\QuotesController@saveTags');
-                Route::get('{crm_quotes}/addresses ', 'Quotes\QuotesController@addresses');
-                Route::post('{crm_quotes}/addresses ', 'Quotes\QuotesController@saveAddresses');
+                Route::get('{crm_quotes}/tags', 'Quotes\QuotesController@tags');
+                Route::post('{crm_quotes}/tags', 'Quotes\QuotesController@saveTags');
+                Route::get('{crm_quotes}/addresses', 'Quotes\QuotesController@addresses');
+                Route::post('{crm_quotes}/addresses', 'Quotes\QuotesController@saveAddresses');
 
                 Route::get('/{crm_quotes}/{subObjects}', 'Quotes\QuotesController@relatedObjects');
                 Route::get('/{crm_quotes}', 'Quotes\QuotesController@show');
@@ -289,10 +289,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'QuoteItems\QuoteItemsController@index');
                 Route::get('/actions', 'QuoteItems\QuoteItemsController@getActions');
 
-                Route::get('{crm_quote_items}/tags ', 'QuoteItems\QuoteItemsController@tags');
-                Route::post('{crm_quote_items}/tags ', 'QuoteItems\QuoteItemsController@saveTags');
-                Route::get('{crm_quote_items}/addresses ', 'QuoteItems\QuoteItemsController@addresses');
-                Route::post('{crm_quote_items}/addresses ', 'QuoteItems\QuoteItemsController@saveAddresses');
+                Route::get('{crm_quote_items}/tags', 'QuoteItems\QuoteItemsController@tags');
+                Route::post('{crm_quote_items}/tags', 'QuoteItems\QuoteItemsController@saveTags');
+                Route::get('{crm_quote_items}/addresses', 'QuoteItems\QuoteItemsController@addresses');
+                Route::post('{crm_quote_items}/addresses', 'QuoteItems\QuoteItemsController@saveAddresses');
 
                 Route::get('/{crm_quote_items}/{subObjects}', 'QuoteItems\QuoteItemsController@relatedObjects');
                 Route::get('/{crm_quote_items}', 'QuoteItems\QuoteItemsController@show');
@@ -310,10 +310,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'RegulatoryCompliance\RegulatoryComplianceController@index');
                 Route::get('/actions', 'RegulatoryCompliance\RegulatoryComplianceController@getActions');
 
-                Route::get('{crm_regulatory_compliance}/tags ', 'RegulatoryCompliance\RegulatoryComplianceController@tags');
-                Route::post('{crm_regulatory_compliance}/tags ', 'RegulatoryCompliance\RegulatoryComplianceController@saveTags');
-                Route::get('{crm_regulatory_compliance}/addresses ', 'RegulatoryCompliance\RegulatoryComplianceController@addresses');
-                Route::post('{crm_regulatory_compliance}/addresses ', 'RegulatoryCompliance\RegulatoryComplianceController@saveAddresses');
+                Route::get('{crm_regulatory_compliance}/tags', 'RegulatoryCompliance\RegulatoryComplianceController@tags');
+                Route::post('{crm_regulatory_compliance}/tags', 'RegulatoryCompliance\RegulatoryComplianceController@saveTags');
+                Route::get('{crm_regulatory_compliance}/addresses', 'RegulatoryCompliance\RegulatoryComplianceController@addresses');
+                Route::post('{crm_regulatory_compliance}/addresses', 'RegulatoryCompliance\RegulatoryComplianceController@saveAddresses');
 
                 Route::get('/{crm_regulatory_compliance}/{subObjects}', 'RegulatoryCompliance\RegulatoryComplianceController@relatedObjects');
                 Route::get('/{crm_regulatory_compliance}', 'RegulatoryCompliance\RegulatoryComplianceController@show');
@@ -331,10 +331,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Users\UsersController@index');
                 Route::get('/actions', 'Users\UsersController@getActions');
 
-                Route::get('{crm_users}/tags ', 'Users\UsersController@tags');
-                Route::post('{crm_users}/tags ', 'Users\UsersController@saveTags');
-                Route::get('{crm_users}/addresses ', 'Users\UsersController@addresses');
-                Route::post('{crm_users}/addresses ', 'Users\UsersController@saveAddresses');
+                Route::get('{crm_users}/tags', 'Users\UsersController@tags');
+                Route::post('{crm_users}/tags', 'Users\UsersController@saveTags');
+                Route::get('{crm_users}/addresses', 'Users\UsersController@addresses');
+                Route::post('{crm_users}/addresses', 'Users\UsersController@saveAddresses');
 
                 Route::get('/{crm_users}/{subObjects}', 'Users\UsersController@relatedObjects');
                 Route::get('/{crm_users}', 'Users\UsersController@show');
@@ -352,10 +352,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'SectorFocus\SectorFocusController@index');
                 Route::get('/actions', 'SectorFocus\SectorFocusController@getActions');
 
-                Route::get('{crm_sector_focus}/tags ', 'SectorFocus\SectorFocusController@tags');
-                Route::post('{crm_sector_focus}/tags ', 'SectorFocus\SectorFocusController@saveTags');
-                Route::get('{crm_sector_focus}/addresses ', 'SectorFocus\SectorFocusController@addresses');
-                Route::post('{crm_sector_focus}/addresses ', 'SectorFocus\SectorFocusController@saveAddresses');
+                Route::get('{crm_sector_focus}/tags', 'SectorFocus\SectorFocusController@tags');
+                Route::post('{crm_sector_focus}/tags', 'SectorFocus\SectorFocusController@saveTags');
+                Route::get('{crm_sector_focus}/addresses', 'SectorFocus\SectorFocusController@addresses');
+                Route::post('{crm_sector_focus}/addresses', 'SectorFocus\SectorFocusController@saveAddresses');
 
                 Route::get('/{crm_sector_focus}/{subObjects}', 'SectorFocus\SectorFocusController@relatedObjects');
                 Route::get('/{crm_sector_focus}', 'SectorFocus\SectorFocusController@show');
@@ -373,10 +373,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'TargetUsers\TargetUsersController@index');
                 Route::get('/actions', 'TargetUsers\TargetUsersController@getActions');
 
-                Route::get('{crm_target_users}/tags ', 'TargetUsers\TargetUsersController@tags');
-                Route::post('{crm_target_users}/tags ', 'TargetUsers\TargetUsersController@saveTags');
-                Route::get('{crm_target_users}/addresses ', 'TargetUsers\TargetUsersController@addresses');
-                Route::post('{crm_target_users}/addresses ', 'TargetUsers\TargetUsersController@saveAddresses');
+                Route::get('{crm_target_users}/tags', 'TargetUsers\TargetUsersController@tags');
+                Route::post('{crm_target_users}/tags', 'TargetUsers\TargetUsersController@saveTags');
+                Route::get('{crm_target_users}/addresses', 'TargetUsers\TargetUsersController@addresses');
+                Route::post('{crm_target_users}/addresses', 'TargetUsers\TargetUsersController@saveAddresses');
 
                 Route::get('/{crm_target_users}/{subObjects}', 'TargetUsers\TargetUsersController@relatedObjects');
                 Route::get('/{crm_target_users}', 'TargetUsers\TargetUsersController@show');
@@ -394,10 +394,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Targets\TargetsController@index');
                 Route::get('/actions', 'Targets\TargetsController@getActions');
 
-                Route::get('{crm_targets}/tags ', 'Targets\TargetsController@tags');
-                Route::post('{crm_targets}/tags ', 'Targets\TargetsController@saveTags');
-                Route::get('{crm_targets}/addresses ', 'Targets\TargetsController@addresses');
-                Route::post('{crm_targets}/addresses ', 'Targets\TargetsController@saveAddresses');
+                Route::get('{crm_targets}/tags', 'Targets\TargetsController@tags');
+                Route::post('{crm_targets}/tags', 'Targets\TargetsController@saveTags');
+                Route::get('{crm_targets}/addresses', 'Targets\TargetsController@addresses');
+                Route::post('{crm_targets}/addresses', 'Targets\TargetsController@saveAddresses');
 
                 Route::get('/{crm_targets}/{subObjects}', 'Targets\TargetsController@relatedObjects');
                 Route::get('/{crm_targets}', 'Targets\TargetsController@show');
@@ -421,10 +421,10 @@ Route::prefix('crm')->group(
                 Route::delete('/dependencies/{dependency}', 'Tasks\TasksController@removeDependency');
                 Route::get('/{crm_tasks}/dependencies', 'Tasks\TasksController@dependencies');
 
-                Route::get('{crm_tasks}/tags ', 'Tasks\TasksController@tags');
-                Route::post('{crm_tasks}/tags ', 'Tasks\TasksController@saveTags');
-                Route::get('{crm_tasks}/addresses ', 'Tasks\TasksController@addresses');
-                Route::post('{crm_tasks}/addresses ', 'Tasks\TasksController@saveAddresses');
+                Route::get('{crm_tasks}/tags', 'Tasks\TasksController@tags');
+                Route::post('{crm_tasks}/tags', 'Tasks\TasksController@saveTags');
+                Route::get('{crm_tasks}/addresses', 'Tasks\TasksController@addresses');
+                Route::post('{crm_tasks}/addresses', 'Tasks\TasksController@saveAddresses');
 
                 Route::get('/{crm_tasks}/{subObjects}', 'Tasks\TasksController@relatedObjects');
                 Route::get('/{crm_tasks}', 'Tasks\TasksController@show');
@@ -442,10 +442,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Technologies\TechnologiesController@index');
                 Route::get('/actions', 'Technologies\TechnologiesController@getActions');
 
-                Route::get('{crm_technologies}/tags ', 'Technologies\TechnologiesController@tags');
-                Route::post('{crm_technologies}/tags ', 'Technologies\TechnologiesController@saveTags');
-                Route::get('{crm_technologies}/addresses ', 'Technologies\TechnologiesController@addresses');
-                Route::post('{crm_technologies}/addresses ', 'Technologies\TechnologiesController@saveAddresses');
+                Route::get('{crm_technologies}/tags', 'Technologies\TechnologiesController@tags');
+                Route::post('{crm_technologies}/tags', 'Technologies\TechnologiesController@saveTags');
+                Route::get('{crm_technologies}/addresses', 'Technologies\TechnologiesController@addresses');
+                Route::post('{crm_technologies}/addresses', 'Technologies\TechnologiesController@saveAddresses');
 
                 Route::get('/{crm_technologies}/{subObjects}', 'Technologies\TechnologiesController@relatedObjects');
                 Route::get('/{crm_technologies}', 'Technologies\TechnologiesController@show');
@@ -463,10 +463,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'UserManagers\UserManagersController@index');
                 Route::get('/actions', 'UserManagers\UserManagersController@getActions');
 
-                Route::get('{crm_user_managers}/tags ', 'UserManagers\UserManagersController@tags');
-                Route::post('{crm_user_managers}/tags ', 'UserManagers\UserManagersController@saveTags');
-                Route::get('{crm_user_managers}/addresses ', 'UserManagers\UserManagersController@addresses');
-                Route::post('{crm_user_managers}/addresses ', 'UserManagers\UserManagersController@saveAddresses');
+                Route::get('{crm_user_managers}/tags', 'UserManagers\UserManagersController@tags');
+                Route::post('{crm_user_managers}/tags', 'UserManagers\UserManagersController@saveTags');
+                Route::get('{crm_user_managers}/addresses', 'UserManagers\UserManagersController@addresses');
+                Route::post('{crm_user_managers}/addresses', 'UserManagers\UserManagersController@saveAddresses');
 
                 Route::get('/{crm_user_managers}/{subObjects}', 'UserManagers\UserManagersController@relatedObjects');
                 Route::get('/{crm_user_managers}', 'UserManagers\UserManagersController@show');
@@ -517,10 +517,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Opportunities\OpportunitiesController@index');
                 Route::get('/actions', 'Opportunities\OpportunitiesController@getActions');
 
-                Route::get('{crm_opportunities}/tags ', 'Opportunities\OpportunitiesController@tags');
-                Route::post('{crm_opportunities}/tags ', 'Opportunities\OpportunitiesController@saveTags');
-                Route::get('{crm_opportunities}/addresses ', 'Opportunities\OpportunitiesController@addresses');
-                Route::post('{crm_opportunities}/addresses ', 'Opportunities\OpportunitiesController@saveAddresses');
+                Route::get('{crm_opportunities}/tags', 'Opportunities\OpportunitiesController@tags');
+                Route::post('{crm_opportunities}/tags', 'Opportunities\OpportunitiesController@saveTags');
+                Route::get('{crm_opportunities}/addresses', 'Opportunities\OpportunitiesController@addresses');
+                Route::post('{crm_opportunities}/addresses', 'Opportunities\OpportunitiesController@saveAddresses');
 
                 Route::get('/{crm_opportunities}/{subObjects}', 'Opportunities\OpportunitiesController@relatedObjects');
                 Route::get('/{crm_opportunities}', 'Opportunities\OpportunitiesController@show');
@@ -538,10 +538,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'Campaigns\CampaignsController@index');
                 Route::get('/actions', 'Campaigns\CampaignsController@getActions');
 
-                Route::get('{crm_campaigns}/tags ', 'Campaigns\CampaignsController@tags');
-                Route::post('{crm_campaigns}/tags ', 'Campaigns\CampaignsController@saveTags');
-                Route::get('{crm_campaigns}/addresses ', 'Campaigns\CampaignsController@addresses');
-                Route::post('{crm_campaigns}/addresses ', 'Campaigns\CampaignsController@saveAddresses');
+                Route::get('{crm_campaigns}/tags', 'Campaigns\CampaignsController@tags');
+                Route::post('{crm_campaigns}/tags', 'Campaigns\CampaignsController@saveTags');
+                Route::get('{crm_campaigns}/addresses', 'Campaigns\CampaignsController@addresses');
+                Route::post('{crm_campaigns}/addresses', 'Campaigns\CampaignsController@saveAddresses');
 
                 Route::get('/{crm_campaigns}/{subObjects}', 'Campaigns\CampaignsController@relatedObjects');
                 Route::get('/{crm_campaigns}', 'Campaigns\CampaignsController@show');
@@ -559,10 +559,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'CampaignTargets\CampaignTargetsController@index');
                 Route::get('/actions', 'CampaignTargets\CampaignTargetsController@getActions');
 
-                Route::get('{crm_campaign_targets}/tags ', 'CampaignTargets\CampaignTargetsController@tags');
-                Route::post('{crm_campaign_targets}/tags ', 'CampaignTargets\CampaignTargetsController@saveTags');
-                Route::get('{crm_campaign_targets}/addresses ', 'CampaignTargets\CampaignTargetsController@addresses');
-                Route::post('{crm_campaign_targets}/addresses ', 'CampaignTargets\CampaignTargetsController@saveAddresses');
+                Route::get('{crm_campaign_targets}/tags', 'CampaignTargets\CampaignTargetsController@tags');
+                Route::post('{crm_campaign_targets}/tags', 'CampaignTargets\CampaignTargetsController@saveTags');
+                Route::get('{crm_campaign_targets}/addresses', 'CampaignTargets\CampaignTargetsController@addresses');
+                Route::post('{crm_campaign_targets}/addresses', 'CampaignTargets\CampaignTargetsController@saveAddresses');
 
                 Route::get('/{crm_campaign_targets}/{subObjects}', 'CampaignTargets\CampaignTargetsController@relatedObjects');
                 Route::get('/{crm_campaign_targets}', 'CampaignTargets\CampaignTargetsController@show');
@@ -580,10 +580,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'AccountManagersPerformance\AccountManagersPerformanceController@index');
                 Route::get('/actions', 'AccountManagersPerformance\AccountManagersPerformanceController@getActions');
 
-                Route::get('{crm_account_managers_performance}/tags ', 'AccountManagersPerformance\AccountManagersPerformanceController@tags');
-                Route::post('{crm_account_managers_performance}/tags ', 'AccountManagersPerformance\AccountManagersPerformanceController@saveTags');
-                Route::get('{crm_account_managers_performance}/addresses ', 'AccountManagersPerformance\AccountManagersPerformanceController@addresses');
-                Route::post('{crm_account_managers_performance}/addresses ', 'AccountManagersPerformance\AccountManagersPerformanceController@saveAddresses');
+                Route::get('{crm_account_managers_performance}/tags', 'AccountManagersPerformance\AccountManagersPerformanceController@tags');
+                Route::post('{crm_account_managers_performance}/tags', 'AccountManagersPerformance\AccountManagersPerformanceController@saveTags');
+                Route::get('{crm_account_managers_performance}/addresses', 'AccountManagersPerformance\AccountManagersPerformanceController@addresses');
+                Route::post('{crm_account_managers_performance}/addresses', 'AccountManagersPerformance\AccountManagersPerformanceController@saveAddresses');
 
                 Route::get('/{crm_account_managers_performance}/{subObjects}', 'AccountManagersPerformance\AccountManagersPerformanceController@relatedObjects');
                 Route::get('/{crm_account_managers_performance}', 'AccountManagersPerformance\AccountManagersPerformanceController@show');
@@ -601,10 +601,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'AccountManagersPerspective\AccountManagersPerspectiveController@index');
                 Route::get('/actions', 'AccountManagersPerspective\AccountManagersPerspectiveController@getActions');
 
-                Route::get('{crm_account_managers_perspective}/tags ', 'AccountManagersPerspective\AccountManagersPerspectiveController@tags');
-                Route::post('{crm_account_managers_perspective}/tags ', 'AccountManagersPerspective\AccountManagersPerspectiveController@saveTags');
-                Route::get('{crm_account_managers_perspective}/addresses ', 'AccountManagersPerspective\AccountManagersPerspectiveController@addresses');
-                Route::post('{crm_account_managers_perspective}/addresses ', 'AccountManagersPerspective\AccountManagersPerspectiveController@saveAddresses');
+                Route::get('{crm_account_managers_perspective}/tags', 'AccountManagersPerspective\AccountManagersPerspectiveController@tags');
+                Route::post('{crm_account_managers_perspective}/tags', 'AccountManagersPerspective\AccountManagersPerspectiveController@saveTags');
+                Route::get('{crm_account_managers_perspective}/addresses', 'AccountManagersPerspective\AccountManagersPerspectiveController@addresses');
+                Route::post('{crm_account_managers_perspective}/addresses', 'AccountManagersPerspective\AccountManagersPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_account_managers_perspective}/{subObjects}', 'AccountManagersPerspective\AccountManagersPerspectiveController@relatedObjects');
                 Route::get('/{crm_account_managers_perspective}', 'AccountManagersPerspective\AccountManagersPerspectiveController@show');
@@ -622,10 +622,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@index');
                 Route::get('/actions', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@getActions');
 
-                Route::get('{cmpcp}/tags ', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@tags');
-                Route::post('{cmpcp}/tags ', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@saveTags');
-                Route::get('{cmpcp}/addresses ', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@addresses');
-                Route::post('{cmpcp}/addresses ', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@saveAddresses');
+                Route::get('{cmpcp}/tags', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@tags');
+                Route::post('{cmpcp}/tags', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@saveTags');
+                Route::get('{cmpcp}/addresses', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@addresses');
+                Route::post('{cmpcp}/addresses', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@saveAddresses');
 
                 Route::get('/{cmpcp}/{subObjects}', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@relatedObjects');
                 Route::get('/{cmpcp}', 'MonthlyPayingCustomersPerformance\MonthlyPayingCustomersPerformanceController@show');
@@ -643,10 +643,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'AccountsPerspective\AccountsPerspectiveController@index');
                 Route::get('/actions', 'AccountsPerspective\AccountsPerspectiveController@getActions');
 
-                Route::get('{crm_accounts_perspective}/tags ', 'AccountsPerspective\AccountsPerspectiveController@tags');
-                Route::post('{crm_accounts_perspective}/tags ', 'AccountsPerspective\AccountsPerspectiveController@saveTags');
-                Route::get('{crm_accounts_perspective}/addresses ', 'AccountsPerspective\AccountsPerspectiveController@addresses');
-                Route::post('{crm_accounts_perspective}/addresses ', 'AccountsPerspective\AccountsPerspectiveController@saveAddresses');
+                Route::get('{crm_accounts_perspective}/tags', 'AccountsPerspective\AccountsPerspectiveController@tags');
+                Route::post('{crm_accounts_perspective}/tags', 'AccountsPerspective\AccountsPerspectiveController@saveTags');
+                Route::get('{crm_accounts_perspective}/addresses', 'AccountsPerspective\AccountsPerspectiveController@addresses');
+                Route::post('{crm_accounts_perspective}/addresses', 'AccountsPerspective\AccountsPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_accounts_perspective}/{subObjects}', 'AccountsPerspective\AccountsPerspectiveController@relatedObjects');
                 Route::get('/{crm_accounts_perspective}', 'AccountsPerspective\AccountsPerspectiveController@show');
@@ -664,10 +664,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@index');
                 Route::get('/actions', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@getActions');
 
-                Route::get('{cmnapdp}/tags ', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@tags');
-                Route::post('{cmnapdp}/tags ', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@saveTags');
-                Route::get('{cmnapdp}/addresses ', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@addresses');
-                Route::post('{cmnapdp}/addresses ', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@saveAddresses');
+                Route::get('{cmnapdp}/tags', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@tags');
+                Route::post('{cmnapdp}/tags', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@saveTags');
+                Route::get('{cmnapdp}/addresses', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@addresses');
+                Route::post('{cmnapdp}/addresses', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@saveAddresses');
 
                 Route::get('/{cmnapdp}/{subObjects}', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@relatedObjects');
                 Route::get('/{cmnapdp}', 'MonthlyNewAccountsPerDistPerformance\MonthlyNewAccountsPerDistPerformanceController@show');
@@ -685,10 +685,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@index');
                 Route::get('/actions', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@getActions');
 
-                Route::get('{cmnap}/tags ', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@tags');
-                Route::post('{cmnap}/tags ', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@saveTags');
-                Route::get('{cmnap}/addresses ', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@addresses');
-                Route::post('{cmnap}/addresses ', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@saveAddresses');
+                Route::get('{cmnap}/tags', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@tags');
+                Route::post('{cmnap}/tags', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@saveTags');
+                Route::get('{cmnap}/addresses', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@addresses');
+                Route::post('{cmnap}/addresses', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@saveAddresses');
 
                 Route::get('/{cmnap}/{subObjects}', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@relatedObjects');
                 Route::get('/{cmnap}', 'MonthlyNewAccountsPerformance\MonthlyNewAccountsPerformanceController@show');
@@ -706,10 +706,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'OpportunitiesPerformance\OpportunitiesPerformanceController@index');
                 Route::get('/actions', 'OpportunitiesPerformance\OpportunitiesPerformanceController@getActions');
 
-                Route::get('{crm_opportunities_performance}/tags ', 'OpportunitiesPerformance\OpportunitiesPerformanceController@tags');
-                Route::post('{crm_opportunities_performance}/tags ', 'OpportunitiesPerformance\OpportunitiesPerformanceController@saveTags');
-                Route::get('{crm_opportunities_performance}/addresses ', 'OpportunitiesPerformance\OpportunitiesPerformanceController@addresses');
-                Route::post('{crm_opportunities_performance}/addresses ', 'OpportunitiesPerformance\OpportunitiesPerformanceController@saveAddresses');
+                Route::get('{crm_opportunities_performance}/tags', 'OpportunitiesPerformance\OpportunitiesPerformanceController@tags');
+                Route::post('{crm_opportunities_performance}/tags', 'OpportunitiesPerformance\OpportunitiesPerformanceController@saveTags');
+                Route::get('{crm_opportunities_performance}/addresses', 'OpportunitiesPerformance\OpportunitiesPerformanceController@addresses');
+                Route::post('{crm_opportunities_performance}/addresses', 'OpportunitiesPerformance\OpportunitiesPerformanceController@saveAddresses');
 
                 Route::get('/{crm_opportunities_performance}/{subObjects}', 'OpportunitiesPerformance\OpportunitiesPerformanceController@relatedObjects');
                 Route::get('/{crm_opportunities_performance}', 'OpportunitiesPerformance\OpportunitiesPerformanceController@show');
@@ -727,10 +727,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@index');
                 Route::get('/actions', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@getActions');
 
-                Route::get('{crm_opportunities_perspective}/tags ', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@tags');
-                Route::post('{crm_opportunities_perspective}/tags ', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@saveTags');
-                Route::get('{crm_opportunities_perspective}/addresses ', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@addresses');
-                Route::post('{crm_opportunities_perspective}/addresses ', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@saveAddresses');
+                Route::get('{crm_opportunities_perspective}/tags', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@tags');
+                Route::post('{crm_opportunities_perspective}/tags', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@saveTags');
+                Route::get('{crm_opportunities_perspective}/addresses', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@addresses');
+                Route::post('{crm_opportunities_perspective}/addresses', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_opportunities_perspective}/{subObjects}', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@relatedObjects');
                 Route::get('/{crm_opportunities_perspective}', 'OpportunitiesPerspective\OpportunitiesPerspectiveController@show');
@@ -748,10 +748,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'QuotesPerspective\QuotesPerspectiveController@index');
                 Route::get('/actions', 'QuotesPerspective\QuotesPerspectiveController@getActions');
 
-                Route::get('{crm_quotes_perspective}/tags ', 'QuotesPerspective\QuotesPerspectiveController@tags');
-                Route::post('{crm_quotes_perspective}/tags ', 'QuotesPerspective\QuotesPerspectiveController@saveTags');
-                Route::get('{crm_quotes_perspective}/addresses ', 'QuotesPerspective\QuotesPerspectiveController@addresses');
-                Route::post('{crm_quotes_perspective}/addresses ', 'QuotesPerspective\QuotesPerspectiveController@saveAddresses');
+                Route::get('{crm_quotes_perspective}/tags', 'QuotesPerspective\QuotesPerspectiveController@tags');
+                Route::post('{crm_quotes_perspective}/tags', 'QuotesPerspective\QuotesPerspectiveController@saveTags');
+                Route::get('{crm_quotes_perspective}/addresses', 'QuotesPerspective\QuotesPerspectiveController@addresses');
+                Route::post('{crm_quotes_perspective}/addresses', 'QuotesPerspective\QuotesPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_quotes_perspective}/{subObjects}', 'QuotesPerspective\QuotesPerspectiveController@relatedObjects');
                 Route::get('/{crm_quotes_perspective}', 'QuotesPerspective\QuotesPerspectiveController@show');
@@ -769,10 +769,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@index');
                 Route::get('/actions', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@getActions');
 
-                Route::get('{crm_quote_items_perspective}/tags ', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@tags');
-                Route::post('{crm_quote_items_perspective}/tags ', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@saveTags');
-                Route::get('{crm_quote_items_perspective}/addresses ', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@addresses');
-                Route::post('{crm_quote_items_perspective}/addresses ', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@saveAddresses');
+                Route::get('{crm_quote_items_perspective}/tags', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@tags');
+                Route::post('{crm_quote_items_perspective}/tags', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@saveTags');
+                Route::get('{crm_quote_items_perspective}/addresses', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@addresses');
+                Route::post('{crm_quote_items_perspective}/addresses', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_quote_items_perspective}/{subObjects}', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@relatedObjects');
                 Route::get('/{crm_quote_items_perspective}', 'QuoteItemsPerspective\QuoteItemsPerspectiveController@show');
@@ -799,10 +799,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@index');
                 Route::get('/actions', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@getActions');
 
-                Route::get('{crm_sales_people_perspective}/tags ', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@tags');
-                Route::post('{crm_sales_people_perspective}/tags ', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@saveTags');
-                Route::get('{crm_sales_people_perspective}/addresses ', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@addresses');
-                Route::post('{crm_sales_people_perspective}/addresses ', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@saveAddresses');
+                Route::get('{crm_sales_people_perspective}/tags', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@tags');
+                Route::post('{crm_sales_people_perspective}/tags', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@saveTags');
+                Route::get('{crm_sales_people_perspective}/addresses', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@addresses');
+                Route::post('{crm_sales_people_perspective}/addresses', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@saveAddresses');
 
                 Route::get('/{crm_sales_people_perspective}/{subObjects}', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@relatedObjects');
                 Route::get('/{crm_sales_people_perspective}', 'SalesPeoplePerspective\SalesPeoplePerspectiveController@show');
@@ -820,10 +820,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@index');
                 Route::get('/actions', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@getActions');
 
-                Route::get('{cdnap}/tags ', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@tags');
-                Route::post('{cdnap}/tags ', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@saveTags');
-                Route::get('{cdnap}/addresses ', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@addresses');
-                Route::post('{cdnap}/addresses ', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@saveAddresses');
+                Route::get('{cdnap}/tags', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@tags');
+                Route::post('{cdnap}/tags', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@saveTags');
+                Route::get('{cdnap}/addresses', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@addresses');
+                Route::post('{cdnap}/addresses', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@saveAddresses');
 
                 Route::get('/{cdnap}/{subObjects}', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@relatedObjects');
                 Route::get('/{cdnap}', 'DailyNewAccountsPerformance\DailyNewAccountsPerformanceController@show');
@@ -841,10 +841,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@index');
                 Route::get('/actions', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@getActions');
 
-                Route::get('{cwnap}/tags ', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@tags');
-                Route::post('{cwnap}/tags ', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@saveTags');
-                Route::get('{cwnap}/addresses ', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@addresses');
-                Route::post('{cwnap}/addresses ', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@saveAddresses');
+                Route::get('{cwnap}/tags', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@tags');
+                Route::post('{cwnap}/tags', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@saveTags');
+                Route::get('{cwnap}/addresses', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@addresses');
+                Route::post('{cwnap}/addresses', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@saveAddresses');
 
                 Route::get('/{cwnap}/{subObjects}', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@relatedObjects');
                 Route::get('/{cwnap}', 'WeeklyNewAccountsPerformance\WeeklyNewAccountsPerformanceController@show');
@@ -862,10 +862,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'TargetUsersPerspective\TargetUsersPerspectiveController@index');
                 Route::get('/actions', 'TargetUsersPerspective\TargetUsersPerspectiveController@getActions');
 
-                Route::get('{crm_target_users_perspective}/tags ', 'TargetUsersPerspective\TargetUsersPerspectiveController@tags');
-                Route::post('{crm_target_users_perspective}/tags ', 'TargetUsersPerspective\TargetUsersPerspectiveController@saveTags');
-                Route::get('{crm_target_users_perspective}/addresses ', 'TargetUsersPerspective\TargetUsersPerspectiveController@addresses');
-                Route::post('{crm_target_users_perspective}/addresses ', 'TargetUsersPerspective\TargetUsersPerspectiveController@saveAddresses');
+                Route::get('{crm_target_users_perspective}/tags', 'TargetUsersPerspective\TargetUsersPerspectiveController@tags');
+                Route::post('{crm_target_users_perspective}/tags', 'TargetUsersPerspective\TargetUsersPerspectiveController@saveTags');
+                Route::get('{crm_target_users_perspective}/addresses', 'TargetUsersPerspective\TargetUsersPerspectiveController@addresses');
+                Route::post('{crm_target_users_perspective}/addresses', 'TargetUsersPerspective\TargetUsersPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_target_users_perspective}/{subObjects}', 'TargetUsersPerspective\TargetUsersPerspectiveController@relatedObjects');
                 Route::get('/{crm_target_users_perspective}', 'TargetUsersPerspective\TargetUsersPerspectiveController@show');
@@ -883,10 +883,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@index');
                 Route::get('/actions', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@getActions');
 
-                Route::get('{crm_account_comm_perspective}/tags ', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@tags');
-                Route::post('{crm_account_comm_perspective}/tags ', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@saveTags');
-                Route::get('{crm_account_comm_perspective}/addresses ', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@addresses');
-                Route::post('{crm_account_comm_perspective}/addresses ', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@saveAddresses');
+                Route::get('{crm_account_comm_perspective}/tags', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@tags');
+                Route::post('{crm_account_comm_perspective}/tags', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@saveTags');
+                Route::get('{crm_account_comm_perspective}/addresses', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@addresses');
+                Route::post('{crm_account_comm_perspective}/addresses', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_account_comm_perspective}/{subObjects}', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@relatedObjects');
                 Route::get('/{crm_account_comm_perspective}', 'AccountCommunicationsPerspective\AccountCommunicationsPerspectiveController@show');
@@ -904,10 +904,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'UserEmailsPerspective\UserEmailsPerspectiveController@index');
                 Route::get('/actions', 'UserEmailsPerspective\UserEmailsPerspectiveController@getActions');
 
-                Route::get('{crm_user_emails_perspective}/tags ', 'UserEmailsPerspective\UserEmailsPerspectiveController@tags');
-                Route::post('{crm_user_emails_perspective}/tags ', 'UserEmailsPerspective\UserEmailsPerspectiveController@saveTags');
-                Route::get('{crm_user_emails_perspective}/addresses ', 'UserEmailsPerspective\UserEmailsPerspectiveController@addresses');
-                Route::post('{crm_user_emails_perspective}/addresses ', 'UserEmailsPerspective\UserEmailsPerspectiveController@saveAddresses');
+                Route::get('{crm_user_emails_perspective}/tags', 'UserEmailsPerspective\UserEmailsPerspectiveController@tags');
+                Route::post('{crm_user_emails_perspective}/tags', 'UserEmailsPerspective\UserEmailsPerspectiveController@saveTags');
+                Route::get('{crm_user_emails_perspective}/addresses', 'UserEmailsPerspective\UserEmailsPerspectiveController@addresses');
+                Route::post('{crm_user_emails_perspective}/addresses', 'UserEmailsPerspective\UserEmailsPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_user_emails_perspective}/{subObjects}', 'UserEmailsPerspective\UserEmailsPerspectiveController@relatedObjects');
                 Route::get('/{crm_user_emails_perspective}', 'UserEmailsPerspective\UserEmailsPerspectiveController@show');
@@ -925,10 +925,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'UsersPerspective\UsersPerspectiveController@index');
                 Route::get('/actions', 'UsersPerspective\UsersPerspectiveController@getActions');
 
-                Route::get('{crm_users_perspective}/tags ', 'UsersPerspective\UsersPerspectiveController@tags');
-                Route::post('{crm_users_perspective}/tags ', 'UsersPerspective\UsersPerspectiveController@saveTags');
-                Route::get('{crm_users_perspective}/addresses ', 'UsersPerspective\UsersPerspectiveController@addresses');
-                Route::post('{crm_users_perspective}/addresses ', 'UsersPerspective\UsersPerspectiveController@saveAddresses');
+                Route::get('{crm_users_perspective}/tags', 'UsersPerspective\UsersPerspectiveController@tags');
+                Route::post('{crm_users_perspective}/tags', 'UsersPerspective\UsersPerspectiveController@saveTags');
+                Route::get('{crm_users_perspective}/addresses', 'UsersPerspective\UsersPerspectiveController@addresses');
+                Route::post('{crm_users_perspective}/addresses', 'UsersPerspective\UsersPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_users_perspective}/{subObjects}', 'UsersPerspective\UsersPerspectiveController@relatedObjects');
                 Route::get('/{crm_users_perspective}', 'UsersPerspective\UsersPerspectiveController@show');
@@ -946,10 +946,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@index');
                 Route::get('/actions', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@getActions');
 
-                Route::get('{cctup}/tags ', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@tags');
-                Route::post('{cctup}/tags ', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@saveTags');
-                Route::get('{cctup}/addresses ', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@addresses');
-                Route::post('{cctup}/addresses ', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@saveAddresses');
+                Route::get('{cctup}/tags', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@tags');
+                Route::post('{cctup}/tags', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@saveTags');
+                Route::get('{cctup}/addresses', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@addresses');
+                Route::post('{cctup}/addresses', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@saveAddresses');
 
                 Route::get('/{cctup}/{subObjects}', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@relatedObjects');
                 Route::get('/{cctup}', 'CampaignTargetUsersPerspective\CampaignTargetUsersPerspectiveController@show');
@@ -967,10 +967,10 @@ Route::prefix('crm')->group(
                 Route::get('/', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@index');
                 Route::get('/actions', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@getActions');
 
-                Route::get('{crm_campaign_targets_perspective}/tags ', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@tags');
-                Route::post('{crm_campaign_targets_perspective}/tags ', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@saveTags');
-                Route::get('{crm_campaign_targets_perspective}/addresses ', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@addresses');
-                Route::post('{crm_campaign_targets_perspective}/addresses ', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@saveAddresses');
+                Route::get('{crm_campaign_targets_perspective}/tags', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@tags');
+                Route::post('{crm_campaign_targets_perspective}/tags', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@saveTags');
+                Route::get('{crm_campaign_targets_perspective}/addresses', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@addresses');
+                Route::post('{crm_campaign_targets_perspective}/addresses', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@saveAddresses');
 
                 Route::get('/{crm_campaign_targets_perspective}/{subObjects}', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@relatedObjects');
                 Route::get('/{crm_campaign_targets_perspective}', 'CampaignTargetsPerspective\CampaignTargetsPerspectiveController@show');

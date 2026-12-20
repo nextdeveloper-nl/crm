@@ -28,7 +28,7 @@ class TasksTransformer extends AbstractTasksTransformer
         );
 
         if($transformed) {
-            return $transformed;
+            return $this->withDelayState($transformed, $model);
         }
 
         $transformed = parent::transform($model);
@@ -56,6 +56,25 @@ class TasksTransformer extends AbstractTasksTransformer
             CacheHelper::getKey('Tasks', $model->uuid, 'Transformed'),
             $transformed
         );
+
+        return $this->withDelayState($transformed, $model);
+    }
+
+    /**
+     * is_delayed is only maintained by ProjectBoardService::refreshStatuses() for project tasks, so every
+     * other open task past its due date reported false. We derive it here from due_date and is_finished
+     * instead, and do it after the cache read so a cached payload never serves a stale flag.
+     *
+     * @param array $transformed
+     * @param Tasks $model
+     *
+     * @return array
+     */
+    private function withDelayState(array $transformed, Tasks $model): array
+    {
+        $late = !$model->is_finished && $model->due_date && $model->due_date->isPast();
+
+        $transformed['is_delayed'] = (bool) $model->is_delayed || $late;
 
         return $transformed;
     }
