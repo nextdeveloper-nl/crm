@@ -21,6 +21,7 @@ use NextDeveloper\Commons\Database\Traits\RunAsAdministrator;
  * @property \Carbon\Carbon $month_end
  * @property string $month_name
  * @property string $month_code
+ * @property integer $iam_user_id
  * @property integer $count
  */
 class MonthlyNewAccountsPerformance extends Model
@@ -42,6 +43,7 @@ class MonthlyNewAccountsPerformance extends Model
             'month_end',
             'month_name',
             'month_code',
+            'iam_user_id',
             'count',
     ];
 
@@ -69,6 +71,7 @@ class MonthlyNewAccountsPerformance extends Model
     'month_end' => 'datetime',
     'month_name' => 'string',
     'month_code' => 'string',
+    'iam_user_id' => 'integer',
     'count' => 'integer',
     ];
 

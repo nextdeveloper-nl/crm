@@ -20,6 +20,7 @@ use NextDeveloper\Commons\Database\Traits\RunAsAdministrator;
  * @property \Carbon\Carbon $week_start
  * @property \Carbon\Carbon $week_end
  * @property string $week_number
+ * @property integer $iam_user_id
  * @property integer $count
  */
 class WeeklyNewAccountsPerformance extends Model
@@ -40,6 +41,7 @@ class WeeklyNewAccountsPerformance extends Model
             'week_start',
             'week_end',
             'week_number',
+            'iam_user_id',
             'count',
     ];
 
@@ -66,6 +68,7 @@ class WeeklyNewAccountsPerformance extends Model
     'week_start' => 'datetime',
     'week_end' => 'datetime',
     'week_number' => 'string',
+    'iam_user_id' => 'integer',
     'count' => 'integer',
     ];
 
