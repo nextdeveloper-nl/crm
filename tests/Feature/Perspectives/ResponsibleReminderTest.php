@@ -94,6 +94,11 @@ class ResponsibleReminderTest extends TestCase
         $this->assertStringNotContainsString('<script>', $message['html']);
         $this->assertStringNotContainsString('<i>Acme</i>', $message['html']);
         $this->assertStringContainsString('/crm/opportunity/'.$opportunity->uuid, $message['html']);
+
+        $accountUuid = \NextDeveloper\IAM\Database\Models\Accounts::withoutGlobalScopes()
+            ->where('id', $opportunity->iam_account_id)
+            ->value('uuid');
+        $this->assertStringEndsWith('/crm/opportunity/'.$opportunity->uuid.'?account='.$accountUuid, $message['url']);
     }
 
     private function refusalStatus(callable $call): ?int

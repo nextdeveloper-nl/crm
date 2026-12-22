@@ -12,6 +12,7 @@ use NextDeveloper\Communication\Envelopes\NotificationEnvelope;
 use NextDeveloper\Communication\Helpers\Communicate;
 use NextDeveloper\CRM\Database\Models\Opportunities;
 use NextDeveloper\CRM\Database\Models\OpportunitiesPerspective;
+use NextDeveloper\CRM\Helpers\PanelLinkHelper;
 use NextDeveloper\CRM\Services\ResponsibleRemindersService;
 use NextDeveloper\IAM\Database\Models\Users;
 use NextDeveloper\IAM\Database\Scopes\AuthorizationScope;
@@ -102,8 +103,7 @@ class SendResponsibleReminderJob implements ShouldQueue
     {
         $senderName = ResponsibleRemindersService::nameOf($sender);
         $name = (string) $opportunity->name;
-        $url = rtrim((string) config('leo.support.panel_url', 'https://cloud.plusclouds.com'), '/')
-            .'/crm/opportunity/'.$opportunity->uuid;
+        $url = PanelLinkHelper::opportunity($opportunity);
 
         $about = $name.($accountName ? ' ('.$accountName.')' : '');
         $notification = $senderName.' asks you to update this opportunity: '.$about.'.';

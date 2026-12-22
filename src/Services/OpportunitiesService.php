@@ -9,6 +9,7 @@ use NextDeveloper\CRM\Database\Models\AccountManagers;
 use NextDeveloper\CRM\Database\Models\Opportunities;
 use NextDeveloper\CRM\Database\Models\QuoteItems;
 use NextDeveloper\CRM\Database\Models\Quotes;
+use NextDeveloper\CRM\Helpers\PanelLinkHelper;
 use NextDeveloper\IAM\Database\Scopes\AuthorizationScope;
 use NextDeveloper\CRM\Services\AbstractServices\AbstractOpportunitiesService;
 use NextDeveloper\IAM\Database\Models\Accounts as IamAccounts;
@@ -158,7 +159,7 @@ class OpportunitiesService extends AbstractOpportunitiesService
                     message: 'New ' . $data['type'] . ' opportunity assigned: '
                     . '"' . $data['name'] . '". '
                     . 'Please review it at your earliest convenience. '
-                    . config('leo.panel_url') . '/crm/opportunities/' . $opportunity->uuid,
+                    . PanelLinkHelper::opportunity($opportunity),
                     object: $opportunity,
                 );
             }
