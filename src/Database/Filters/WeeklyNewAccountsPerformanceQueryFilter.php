@@ -87,6 +87,16 @@ class WeeklyNewAccountsPerformanceQueryFilter extends AbstractQueryFilter
         return $this->weekEndEnd($value);
     }
 
+    public function iamUserId($value)
+    {
+        $iamUser = \NextDeveloper\IAM\Database\Models\Users::where('uuid', $value)->first();
+
+        // Unknown user must match nothing, never fall back to everyone's rows.
+        return $iamUser
+            ? $this->builder->where('iam_user_id', '=', $iamUser->id)
+            : $this->builder->whereRaw('1 = 0');
+    }
+
     // EDIT AFTER HERE - WARNING: ABOVE THIS LINE MAY BE REGENERATED AND YOU MAY LOSE CODE
 
 
