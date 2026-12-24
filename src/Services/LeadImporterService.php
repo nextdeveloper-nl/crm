@@ -82,13 +82,16 @@ class LeadImporterService
             return $existing;
         }
 
+        // Integer ids, not uuids: the abstract services resolve a uuid through the acting user's authorization scope,
+        // and the system admin this runs as does not see the importers (or pipelines, CRM accounts...) of a tenant
+        // account. An integer id is stored as it is.
         $run = ImporterRunsService::create([
-            'crm_importer_id' => $importer->uuid,
+            'crm_importer_id' => (int) $importer->id,
             'status'          => self::STATUS_PENDING,
             'payload'         => $lead,
             'payload_hash'    => $hash,
-            'iam_account_id'  => IamAccounts::withoutGlobalScopes()->find($importer->iam_account_id)->uuid,
-            'iam_user_id'     => Users::withoutGlobalScopes()->find($importer->iam_user_id)->uuid,
+            'iam_account_id'  => (int) $importer->iam_account_id,
+            'iam_user_id'     => (int) $importer->iam_user_id,
         ]);
 
         try {
@@ -112,14 +115,14 @@ class LeadImporterService
                 // (decided by the creation itself, not by a separate lookup). An existing customer may belong to another
                 // tenant and must not receive this importer's tags.
                 if ($iamAccountCreated) {
-                    self::applyTags($crmAccount, $mapping['tags'], fn ($uuid, $tags) => AccountsService::update($uuid, ['tags' => $tags]));
+                    self::applyTags($crmAccount, $mapping['tags'], fn ($model, $tags) => self::writeUnscoped($model, ['tags' => $tags]));
                 }
 
                 $duplicate = self::findRecentOpportunity($importer, $crmAccount, $mapping);
 
                 if ($duplicate) {
                     // A repeat submission is not a new opportunity, but its tags still apply to the existing one
-                    self::applyTags($duplicate, $mapping['tags'], fn ($uuid, $tags) => OpportunitiesService::update($uuid, ['tags' => $tags]));
+                    self::applyTags($duplicate, $mapping['tags'], fn ($model, $tags) => self::writeUnscoped($model, ['tags' => $tags]));
 
                     return [$duplicate, true];
                 }
@@ -132,7 +135,7 @@ class LeadImporterService
 
             [$opportunity, $isDuplicate] = $opportunity;
 
-            $run = ImporterRunsService::update($run->uuid, [
+            $run = self::updateRun($run, [
                 'status'      => $isDuplicate ? self::STATUS_DUPLICATE : self::STATUS_IMPORTED,
                 'object_type' => Opportunities::class,
                 'object_id'   => $opportunity->id,
@@ -142,13 +145,44 @@ class LeadImporterService
             Log::error(__METHOD__ . '| Lead import failed | importer: ' . $importer->id . ' | ' . $e->getMessage());
 
             // Failed runs are excluded from the unique hash index, so the lead can be retried later
-            $run = ImporterRunsService::update($run->uuid, [
+            $run = self::updateRun($run, [
                 'status' => self::STATUS_FAILED,
                 'error'  => $e->getMessage(),
             ]);
         }
 
         return $run;
+    }
+
+    /**
+     * Updates a model the import found or created, without looking it up again through the authorization scope: the
+     * customer and the tenant's CRM records are not visible to the system admin the import runs as, so the services'
+     * update-by-uuid would not find them.
+     *
+     * @template T of \Illuminate\Database\Eloquent\Model
+     * @param  T  $model
+     * @return T
+     */
+    private static function writeUnscoped($model, array $data)
+    {
+        $fresh = $model->newQueryWithoutScopes()->whereKey($model->getKey())->firstOrFail();
+
+        UserHelper::withRolesCheckBypassed(fn () => $fresh->update($data));
+
+        return $fresh->fresh();
+    }
+
+    /**
+     * Writes the outcome on the run. Found by id without the authorization scope: the run belongs to the importer's
+     * account, which the system admin may not see (ImporterRunsService::update looks it up through the scope).
+     */
+    private static function updateRun(ImporterRuns $run, array $data): ImporterRuns
+    {
+        $model = ImporterRuns::withoutGlobalScopes()->whereKey($run->id)->firstOrFail();
+
+        UserHelper::withRolesCheckBypassed(fn () => $model->update($data));
+
+        return $model->fresh();
     }
 
     /**
@@ -339,7 +373,7 @@ class LeadImporterService
 
         // Fill the phone number if the user has none (never overwrite a verified one)
         if ($lead['phone'] && !$user->phone_number) {
-            $user = UsersService::update($user->uuid, [
+            $user = self::writeUnscoped($user, [
                 'phone_number'             => $lead['phone'],
                 'is_phone_number_verified' => false,
             ]);
@@ -415,7 +449,7 @@ class LeadImporterService
         $merged = self::mergeTags((array) $model->tags, $tags);
 
         if ($tags && $merged !== array_values((array) $model->tags)) {
-            $update($model->uuid, $merged);
+            $update($model, $merged);
         }
     }
 
@@ -434,7 +468,7 @@ class LeadImporterService
 
         if (!$crmAccount) {
             $attributes = [
-                'iam_account_id'      => $iamAccount->uuid,
+                'iam_account_id'      => (int) $iamAccount->id,
                 'office_phone_number' => $lead['phone'],
                 'office_email'        => $lead['email'],
             ];
@@ -449,7 +483,7 @@ class LeadImporterService
 
             $crmAccount = AccountsService::create($attributes);
         } elseif ($lead['phone'] && !$crmAccount->office_phone_number) {
-            $crmAccount = AccountsService::update($crmAccount->uuid, ['office_phone_number' => $lead['phone']]);
+            $crmAccount = self::writeUnscoped($crmAccount, ['office_phone_number' => $lead['phone']]);
         }
 
         return $crmAccount;
@@ -572,16 +606,16 @@ class LeadImporterService
 
     private static function createOpportunity(Importers $importer, array $lead, CrmAccounts $crmAccount, array $mapping): Opportunities
     {
-        $owner = IamAccounts::withoutGlobalScopes()->find($importer->iam_account_id);
-
         // crm_campaign_id is deliberately omitted so the responsible-user assignment and notification run
         return OpportunitiesService::create([
             'name'           => self::opportunityName($lead, $mapping['name_template']),
             'description'    => self::opportunityDescription($lead),
             'source'         => $importer->source_type,
             'type'           => $mapping['type'],
-            'crm_account_id' => $crmAccount->uuid,
-            'iam_account_id' => $owner->uuid,
+            'crm_account_id' => (int) $crmAccount->id,
+            'iam_account_id' => (int) $importer->iam_account_id,
+            // The importer's owner, not the system admin the import runs as
+            'iam_user_id'    => (int) $importer->iam_user_id,
             // Importer/form tags (config.tags, config.forms.<id>.tags)
             'tags'           => $mapping['tags'] ?: null,
         ]);
@@ -606,17 +640,14 @@ class LeadImporterService
             throw new \InvalidArgumentException('Flow pipeline has no stage to place the lead in.');
         }
 
-        $owner = IamAccounts::withoutGlobalScopes()->find($importer->iam_account_id);
-        $ownerUser = Users::withoutGlobalScopes()->find($importer->iam_user_id);
-
         // Same linkage as GenerateSalesCampaignOpportunities: object_type short form + opportunity id
         ItemsService::create([
-            'flow_pipeline_id' => $mapping['pipeline']->uuid,
-            'flow_stage_id'    => $mapping['stage']->uuid,
+            'flow_pipeline_id' => (int) $mapping['pipeline']->id,
+            'flow_stage_id'    => (int) $mapping['stage']->id,
             'object_type'      => 'NextDeveloper\CRM\Opportunities',
             'object_id'        => $opportunity->id,
-            'iam_account_id'   => $owner->uuid,
-            'iam_user_id'      => $ownerUser->uuid,
+            'iam_account_id'   => (int) $importer->iam_account_id,
+            'iam_user_id'      => (int) $importer->iam_user_id,
         ]);
     }
 }

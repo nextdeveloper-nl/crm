@@ -99,7 +99,8 @@ class OpportunitiesService extends AbstractOpportunitiesService
                 $preAssigned = \NextDeveloper\IAM\Database\Models\Users::withoutGlobalScope(
                         \NextDeveloper\IAM\Database\Scopes\AuthorizationScope::class
                     )
-                    ->where('uuid', $data['iam_user_id'])
+                    // System callers (the lead importer) pass the integer id, the API passes the uuid
+                    ->where(is_int($data['iam_user_id']) ? 'id' : 'uuid', $data['iam_user_id'])
                     ->first();
             }
 
@@ -111,9 +112,19 @@ class OpportunitiesService extends AbstractOpportunitiesService
                 $preAssigned = null;
             }
 
+            // Multi-tenancy: a creator outside the owning tenant (the platform admin an import runs as) is never the
+            // responsible person of the tenant's opportunity, whatever sales role it holds in its own account.
+            $creatorInTenant = $responsible && AccountUsers::withoutGlobalScope(AuthorizationScope::class)
+                ->where('iam_user_id', $responsible->id)
+                ->where('iam_account_id', $tenantAccount->id)
+                ->exists();
+
             if ($preAssigned &&
                 (UserHelper::has('sales-person', $preAssigned) || UserHelper::has('sales-manager', $preAssigned))) {
                 $responsible = $preAssigned;
+            } elseif (!$creatorInTenant) {
+                // The tenant's natural responsible, else the tenant member the caller named
+                $responsible = self::getNaturalResponsibleForOpportunityType($data['type'], $tenantAccount) ?? $preAssigned;
             } elseif (!(UserHelper::has('sales-person') || UserHelper::has('sales-manager'))) {
                 $responsible = self::getNaturalResponsibleForOpportunityType($data['type'], $tenantAccount);
             }
@@ -127,7 +138,11 @@ class OpportunitiesService extends AbstractOpportunitiesService
                     ]);
                 });
 
-                $crmAccount = AccountsService::getById($opportunity->crm_account_id);
+                // Unscoped: a system caller (the lead importer, running as the platform admin) does not see the tenant's
+                // CRM account through the authorization scope.
+                $crmAccount = \NextDeveloper\CRM\Database\Models\Accounts::withoutGlobalScope(AuthorizationScope::class)
+                    ->where('id', $opportunity->crm_account_id)
+                    ->first();
 
                 // Collect the user IDs of everyone already managing this CRM account.
                 $existingManagerIds = AccountManagers::withoutGlobalScope(AuthorizationScope::class)
