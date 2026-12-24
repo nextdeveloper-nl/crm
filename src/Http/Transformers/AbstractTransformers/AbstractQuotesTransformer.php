@@ -79,6 +79,7 @@ class AbstractQuotesTransformer extends AbstractTransformer
             'approval_level'  =>  $model->approval_level,
             'is_converted'  =>  $model->is_converted,
             'accounting_invoice_id'  =>  $accountingInvoiceId ? $accountingInvoiceId->uuid : null,
+            'sent_at'  =>  $model->sent_at,
             ]
         );
     }
