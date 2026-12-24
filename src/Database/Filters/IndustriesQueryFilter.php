@@ -18,9 +18,29 @@ class IndustriesQueryFilter extends AbstractQueryFilter
      */
     protected $builder;
 
+    /**
+     * Part of the name, ignoring case, accents and the Turkish dotted/dotless i (leo4#1586: the industries picker
+     * searches the ~18k names on the server, "gida" must find "GIDA / TARIM" and "Gıda"). Both sides are folded with
+     * translate(), which needs no extension. % and _ in the value are literal. Hand-edited: if this method is
+     * regenerated it falls back to a plain ilike, which still works without the folding.
+     */
     public function name($value)
     {
-        return $this->builder->where('name', 'ilike', '%' . $value . '%');
+        $from = 'İIıÇçĞğÖöŞşÜüÂâÎîÛûÉéÈèÊêÁáÀàÄäÓóÒòÚúÙùÑñ';
+        $to = 'iiiccggoossuuaaiiuueeeeeeaaaaaaoooouuuunn';
+
+        $folded = mb_strtolower(strtr(trim((string) $value), self::foldMap($from, $to)));
+        $pattern = '%'.addcslashes($folded, '%_\\').'%';
+
+        return $this->builder->whereRaw("lower(translate(name, ?, ?)) like ?", [$from, $to, $pattern]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function foldMap(string $from, string $to): array
+    {
+        return array_combine(mb_str_split($from), mb_str_split($to));
     }
 
 
