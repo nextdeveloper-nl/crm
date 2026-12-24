@@ -66,6 +66,7 @@ class Quotes extends Model
             'approval_level',
             'is_converted',
             'accounting_invoice_id',
+            'sent_at',
     ];
 
     /**
@@ -100,6 +101,7 @@ class Quotes extends Model
     'deleted_at' => 'datetime',
     'is_converted' => 'boolean',
     'accounting_invoice_id' => 'integer',
+    'sent_at' => 'datetime',
     ];
 
     /**
