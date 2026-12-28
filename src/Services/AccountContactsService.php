@@ -158,7 +158,9 @@ class AccountContactsService extends AbstractAccountContactsService
     }
 
     /**
-     * Links an Agenda contact that is already known to be the caller's own to a CRM account the caller can see.
+     * Links an Agenda contact that is already known to be the caller's own to a CRM account the caller can see. A link
+     * made without a visibility is shared with the team, so colleagues who can see the CRM account see the contact.
+     * Personal copies (copy(), copyAccountUser()) pass private explicitly.
      */
     private static function linkContact(Contacts $contact, array $data)
     {
@@ -182,7 +184,7 @@ class AccountContactsService extends AbstractAccountContactsService
         // The id, not the uuid: the generated service resolves a uuid through the Agenda role scope, which finds
         // nothing for a caller without an Agenda role.
         $data['agenda_contact_id'] = (int) $contact->id;
-        $data['visibility'] = $data['visibility'] ?? AccountContacts::VISIBILITY_PRIVATE;
+        $data['visibility'] = $data['visibility'] ?? AccountContacts::VISIBILITY_TEAM;
         $data['is_primary'] = (bool) ($data['is_primary'] ?? false);
 
         return DB::transaction(function () use ($data, $account) {

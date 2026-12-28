@@ -75,11 +75,11 @@ class AccountContactsTest extends TestCase
 
     // ---------------------------------------------------------------- linking
 
-    public function test_owner_links_own_contact_and_it_is_private_by_default(): void
+    public function test_owner_links_own_contact_and_it_is_shared_with_the_team_by_default(): void
     {
         $link = $this->link('A', 'person', $this->makeContact('A', 'person'), ['role' => 'CTO']);
 
-        $this->assertSame(AccountContacts::VISIBILITY_PRIVATE, $link->visibility);
+        $this->assertSame(AccountContacts::VISIBILITY_TEAM, $link->visibility);
         $this->assertSame('CTO', $link->role);
         $this->assertSame($this->user['A']['person']->id, (int) $link->iam_user_id);
         $this->assertSame($this->account['A']->id, (int) $link->iam_account_id);
@@ -171,9 +171,47 @@ class AccountContactsTest extends TestCase
 
     // ---------------------------------------------------------------- visibility
 
-    public function test_private_link_is_invisible_to_colleagues(): void
+    public function test_explicit_private_visibility_is_kept(): void
+    {
+        $link = $this->link('A', 'person', $this->makeContact('A', 'person'), ['visibility' => 'private']);
+
+        $this->assertSame(AccountContacts::VISIBILITY_PRIVATE, $link->visibility);
+    }
+
+    public function test_a_null_visibility_falls_back_to_the_team(): void
+    {
+        $link = $this->link('A', 'person', $this->makeContact('A', 'person'), ['visibility' => null]);
+
+        $this->assertSame(AccountContacts::VISIBILITY_TEAM, $link->visibility);
+    }
+
+    public function test_a_contact_added_from_the_account_page_is_shared_with_the_team_by_default(): void
+    {
+        $this->actAsRole('A', 'person');
+
+        $link = AccountContactsService::createWithContact(
+            ['name' => 'Jane', 'surname' => 'Doe'],
+            ['crm_account_id' => $this->crmAccount['A']['uuid']]
+        );
+
+        $this->assertSame(AccountContacts::VISIBILITY_TEAM, $link->visibility);
+        $this->assertContains($link->uuid, $this->visibleUuids('A', 'manager'));
+    }
+
+    public function test_a_default_link_is_visible_to_colleagues_who_can_see_the_account(): void
     {
         $link = $this->link('A', 'person', $this->makeContact('A', 'person'));
+
+        $this->assertContains($link->uuid, $this->visibleUuids('A', 'manager'));
+        // the admin sees every customer record of the tenant
+        $this->assertContains($link->uuid, $this->visibleUuids('A', 'admin'));
+        // never another tenant
+        $this->assertNotContains($link->uuid, $this->visibleUuids('B', 'admin'));
+    }
+
+    public function test_private_link_is_invisible_to_colleagues(): void
+    {
+        $link = $this->link('A', 'person', $this->makeContact('A', 'person'), ['visibility' => 'private']);
 
         $this->assertContains($link->uuid, $this->visibleUuids('A', 'person'));
         $this->assertNotContains($link->uuid, $this->visibleUuids('A', 'manager'));
@@ -390,7 +428,7 @@ class AccountContactsTest extends TestCase
 
     public function test_cannot_copy_an_invisible_or_own_contact(): void
     {
-        $link = $this->link('A', 'person', $this->makeContact('A', 'person'));
+        $link = $this->link('A', 'person', $this->makeContact('A', 'person'), ['visibility' => 'private']);
 
         $this->actAsRole('A', 'manager');
         try {
@@ -463,7 +501,7 @@ class AccountContactsTest extends TestCase
     public function test_people_hides_private_contacts_of_colleagues_but_keeps_account_users(): void
     {
         $accountUser = $this->makeAccountUser('A', 'CTO');
-        $private = $this->link('A', 'person', $this->makeContact('A', 'person'));
+        $private = $this->link('A', 'person', $this->makeContact('A', 'person'), ['visibility' => 'private']);
 
         $this->actAsRole('A', 'manager');
         $ids = collect(AccountContactsService::people($this->crmAccount['A']['uuid']))->pluck('id');
