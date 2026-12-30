@@ -2,9 +2,14 @@
 
 namespace NextDeveloper\CRM\Services;
 
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use NextDeveloper\Commons\Database\Models\Cities;
+use NextDeveloper\Commons\Database\Models\Countries;
+use NextDeveloper\Commons\Database\Models\Currencies;
+use NextDeveloper\Commons\Database\Models\Languages;
 use NextDeveloper\CRM\Database\Models\Accounts as CrmAccounts;
 use NextDeveloper\CRM\Database\Models\ImporterRuns;
 use NextDeveloper\CRM\Database\Models\Importers;
@@ -41,6 +46,11 @@ use NextDeveloper\IAM\Services\UsersService;
  *   lead.external_id / lead.description (optional per-lead: unique id for one-opportunity-per-event sources, and the opportunity description),
  *   tags (list of strings put on every imported opportunity, and on the CRM account when the import creates it),
  *   forms.<form key>.{flow_pipeline_id, flow_stage_id, opportunity_type, tags} (per-form overrides; form tags are added to the importer's).
+ *   field_map (intake only, see LeadIntakeService).
+ *
+ * A lead may also carry 'user', 'account', 'crm_account' and 'opportunity' groups (see LeadIntakeService::TARGETS).
+ * user.* is written only to a person, and account.* only to the account of a person, that this import created;
+ * crm_account.* only fills empty fields of an existing CRM record; opportunity.* applies to a new opportunity only.
  */
 class LeadImporterService
 {
@@ -105,11 +115,18 @@ class LeadImporterService
                 throw new \InvalidArgumentException('Importer has no valid flow pipeline configured.');
             }
 
+            $refs = self::references($lead);
+
             // Everything below is one unit of work; a failure must not leave half a customer behind
-            $opportunity = DB::transaction(function () use ($importer, $lead, $mapping) {
-                [$user, $userCreated] = self::findOrCreateUser($lead);
+            $opportunity = DB::transaction(function () use ($importer, $lead, $mapping, $refs) {
+                [$user, $userCreated] = self::findOrCreateUser($lead, $refs);
                 [$iamAccount, $iamAccountCreated] = self::findOrCreateAccount($user);
-                $crmAccount = self::findOrCreateCrmAccount($iamAccount, $lead, (int) $importer->iam_account_id, $userCreated && $iamAccountCreated);
+
+                if ($userCreated && $iamAccountCreated) {
+                    self::applyAccountDetails($iamAccount, $lead, $refs);
+                }
+
+                $crmAccount = self::findOrCreateCrmAccount($iamAccount, $lead, (int) $importer->iam_account_id, $userCreated && $iamAccountCreated, $refs);
 
                 // Importer-controlled tags go on the CRM account only for a customer this import created from scratch
                 // (decided by the creation itself, not by a separate lookup). An existing customer may belong to another
@@ -122,12 +139,12 @@ class LeadImporterService
 
                 if ($duplicate) {
                     // A repeat submission is not a new opportunity, but its tags still apply to the existing one
-                    self::applyTags($duplicate, $mapping['tags'], fn ($model, $tags) => self::writeUnscoped($model, ['tags' => $tags]));
+                    self::applyTags($duplicate, self::mergeTags($mapping['tags'], $lead['opportunity']['tags'] ?? []), fn ($model, $tags) => self::writeUnscoped($model, ['tags' => $tags]));
 
                     return [$duplicate, true];
                 }
 
-                $opportunity = self::createOpportunity($importer, $lead, $crmAccount, $mapping);
+                $opportunity = self::createOpportunity($importer, $lead, $crmAccount, $mapping, $refs);
                 self::createFlowItem($opportunity, $iamAccount, $importer, $mapping);
 
                 return [$opportunity, false];
@@ -208,7 +225,62 @@ class LeadImporterService
             throw new \InvalidArgumentException('Flow pipeline has no stage to place the lead in.');
         }
 
+        // An unknown country, currency... code must be reported to the sender, not fail later in the queue
+        self::references($lead);
+
         return $lead;
+    }
+
+    /**
+     * Turns the codes and names of a lead into ids. Throws InvalidArgumentException for an unknown code. A city is
+     * free text and the city list is incomplete, so an unknown one never refuses the lead.
+     *
+     * @return array<string, int>
+     */
+    private static function references(array $lead): array
+    {
+        $find = function (string $model, array $columns, ?string $value, string $target, array $where = [], bool $required = true): ?int {
+            if ($value === null || $value === '') {
+                return null;
+            }
+
+            $id = $model::withoutGlobalScopes()
+                ->where($where)
+                ->where(function ($query) use ($columns, $value) {
+                    foreach ($columns as $column) {
+                        $query->orWhereRaw('lower(' . $column . ') = ?', [mb_strtolower(trim($value))]);
+                    }
+                })
+                ->orderBy('id')
+                ->value('id');
+
+            if (!$id && $required) {
+                throw new \InvalidArgumentException('Unknown ' . $target . ': "' . $value . '".');
+            }
+
+            return $id ? (int) $id : null;
+        };
+
+        $userCountry = $find(Countries::class, ['code'], $lead['user']['country'] ?? null, 'user.country');
+        $accountCountry = $find(Countries::class, ['code'], $lead['account']['country'] ?? null, 'account.country');
+        $country = $accountCountry ?? $userCountry;
+
+        return array_filter([
+            'user_country'    => $userCountry,
+            'account_country' => $accountCountry,
+            'user_language'   => $find(Languages::class, ['code', 'iso_639_1_code'], $lead['user']['language'] ?? null, 'user.language'),
+            'currency'        => $find(Currencies::class, ['code'], $lead['opportunity']['currency'] ?? null, 'opportunity.currency'),
+            // City names repeat between countries, so a known country narrows the match
+            'city'            => $find(Cities::class, ['name'], $lead['crm_account']['city'] ?? null, 'crm_account.city', $country ? ['common_country_id' => $country] : [], false),
+        ]);
+    }
+
+    /**
+     * The non-empty values of one lead group.
+     */
+    private static function group(array $lead, string $group): array
+    {
+        return array_filter((array) ($lead[$group] ?? []), fn ($value) => $value !== null && $value !== '' && $value !== []);
     }
 
     /**
@@ -232,7 +304,12 @@ class LeadImporterService
             // Optional, where the lead came from (Facebook: ad, ad set, campaign, platform, organic). Kept in the stored
             // run payload (raw ids), shown in the opportunity description and turned into tags.
             'attribution' => self::cleanAttribution($lead['attribution'] ?? []),
-        ];
+        ] + array_filter([
+            'user'        => self::group($lead, 'user'),
+            'account'     => self::group($lead, 'account'),
+            'crm_account' => self::group($lead, 'crm_account'),
+            'opportunity' => self::group($lead, 'opportunity'),
+        ]);
     }
 
     /**
@@ -344,7 +421,7 @@ class LeadImporterService
      *
      * @return array{0: Users, 1: bool} the user and whether this call created it
      */
-    private static function findOrCreateUser(array $lead): array
+    private static function findOrCreateUser(array $lead, array $refs = []): array
     {
         $user = null;
         $userCreated = false;
@@ -361,9 +438,18 @@ class LeadImporterService
             $parts = $lead['name'] ? preg_split('/\s+/', $lead['name']) : [];
             $surname = count($parts) > 1 ? array_pop($parts) : null;
 
-            $user = UsersService::createWithoutAccount([
-                'name'      => $parts ? implode(' ', $parts) : ($lead['email'] ?? $lead['phone']),
-                'surname'   => $surname,
+            $details = $lead['user'] ?? [];
+
+            $user = UsersService::createWithoutAccount(array_filter([
+                'about'              => $details['about'] ?? null,
+                'pronoun'            => $details['pronoun'] ?? null,
+                'birthday'           => $details['birthday'] ?? null,
+                'tags'               => $details['tags'] ?? null,
+                'common_country_id'  => $refs['user_country'] ?? null,
+                'common_language_id' => $refs['user_language'] ?? null,
+            ]) + [
+                'name'      => $details['name'] ?? ($parts ? implode(' ', $parts) : ($lead['email'] ?? $lead['phone'])),
+                'surname'   => $details['surname'] ?? $surname,
                 // fullname is a generated column; email is the unique key, phone-only leads get a placeholder
                 'email'     => $lead['email'] ?? self::placeholderEmail($lead['phone']),
                 'is_active' => true,
@@ -418,6 +504,27 @@ class LeadImporterService
     }
 
     /**
+     * account.* of the lead, written straight to the model: the IAM account service drops tags. Only called for an
+     * account this import has just created for a person it has also just created.
+     */
+    private static function applyAccountDetails(IamAccounts $account, array $lead, array $refs): void
+    {
+        $details = $lead['account'] ?? [];
+
+        $attributes = array_filter([
+            'name'              => $details['name'] ?? null,
+            'description'       => $details['description'] ?? null,
+            'phone_number'      => self::normalizePhone($details['phone_number'] ?? null, null),
+            'tags'              => $details['tags'] ?? null,
+            'common_country_id' => $refs['account_country'] ?? null,
+        ]);
+
+        if ($attributes) {
+            self::writeUnscoped($account, $attributes);
+        }
+    }
+
+    /**
      * Unique, non-empty, trimmed tags; first occurrence order is kept.
      *
      * @return string[]
@@ -453,7 +560,7 @@ class LeadImporterService
         }
     }
 
-    private static function findOrCreateCrmAccount(IamAccounts $iamAccount, array $lead, int $ownerAccountId, bool $iamAccountCreated = false): CrmAccounts
+    private static function findOrCreateCrmAccount(IamAccounts $iamAccount, array $lead, int $ownerAccountId, bool $iamAccountCreated = false, array $refs = []): CrmAccounts
     {
         // Multi-tenancy: the lead's CRM record belongs to the tenant that owns the importer, not to whichever account
         // the (admin) import job happens to run as. A customer shared by two tenants has one CRM record per tenant.
@@ -466,8 +573,17 @@ class LeadImporterService
 
         $crmAccount = $query->first();
 
+        $details = array_filter(Arr::only($lead['crm_account'] ?? [], [
+            'position', 'additional_information', 'office_email', 'office_phone_number', 'office_phone_extension', 'tags',
+        ]) + ['common_city_id' => $refs['city'] ?? null]);
+
+        // A city that is not in the list is kept as text
+        if (!empty($lead['crm_account']['city']) && empty($refs['city'])) {
+            $details['additional_information'] = trim(($details['additional_information'] ?? '') . "\nCity: " . $lead['crm_account']['city']);
+        }
+
         if (!$crmAccount) {
-            $attributes = [
+            $attributes = $details + [
                 'iam_account_id'      => (int) $iamAccount->id,
                 'office_phone_number' => $lead['phone'],
                 'office_email'        => $lead['email'],
@@ -482,8 +598,14 @@ class LeadImporterService
             }
 
             $crmAccount = AccountsService::create($attributes);
-        } elseif ($lead['phone'] && !$crmAccount->office_phone_number) {
-            $crmAccount = self::writeUnscoped($crmAccount, ['office_phone_number' => $lead['phone']]);
+        } else {
+            // What the record already says wins; the lead only fills the gaps
+            $details += array_filter(['office_phone_number' => $lead['phone']]);
+            $missing = array_filter($details, fn ($column) => empty($crmAccount->{$column}), ARRAY_FILTER_USE_KEY);
+
+            if ($missing) {
+                $crmAccount = self::writeUnscoped($crmAccount, $missing);
+            }
         }
 
         return $crmAccount;
@@ -604,20 +726,31 @@ class LeadImporterService
         return trim(($description ? $description . "\n\n" : '') . "Lead source\n" . implode("\n", $lines));
     }
 
-    private static function createOpportunity(Importers $importer, array $lead, CrmAccounts $crmAccount, array $mapping): Opportunities
+    private static function createOpportunity(Importers $importer, array $lead, CrmAccounts $crmAccount, array $mapping, array $refs = []): Opportunities
     {
         // crm_campaign_id is deliberately omitted so the responsible-user assignment and notification run
-        return OpportunitiesService::create([
-            'name'           => self::opportunityName($lead, $mapping['name_template']),
+        $details = $lead['opportunity'] ?? [];
+
+        // array_filter would drop a probability or income of 0
+        $optional = array_filter([
+            'income'             => $details['income'] ?? null,
+            'probability'        => $details['probability'] ?? null,
+            'deadline'           => $details['deadline'] ?? null,
+            'opportunity_stage'  => $details['opportunity_stage'] ?? null,
+            'common_currency_id' => $refs['currency'] ?? null,
+        ], fn ($value) => $value !== null);
+
+        return OpportunitiesService::create($optional + [
+            'name'           => $details['name'] ?? self::opportunityName($lead, $mapping['name_template']),
             'description'    => self::opportunityDescription($lead),
             'source'         => $importer->source_type,
-            'type'           => $mapping['type'],
+            'type'           => $details['type'] ?? $mapping['type'],
             'crm_account_id' => (int) $crmAccount->id,
             'iam_account_id' => (int) $importer->iam_account_id,
             // The importer's owner, not the system admin the import runs as
             'iam_user_id'    => (int) $importer->iam_user_id,
             // Importer/form tags (config.tags, config.forms.<id>.tags)
-            'tags'           => $mapping['tags'] ?: null,
+            'tags'           => self::mergeTags($mapping['tags'], $details['tags'] ?? []) ?: null,
         ]);
     }
 
