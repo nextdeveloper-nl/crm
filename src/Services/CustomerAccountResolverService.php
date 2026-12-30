@@ -35,17 +35,28 @@ class CustomerAccountResolverService
 
     public static function findByDomain(?string $domainName): ?IamAccounts
     {
+        $rawDomainName = $domainName;
         $domainName = self::normalizeDomain($domainName);
 
         if ($domainName === null) {
             return null;
         }
 
+        // Exact match on the unique btree index of common_domains.name. Do not use lower(name) here: the table is very
+        // large and, without a valid expression index, lower(name) = ? is a full sequential scan that took tens of
+        // seconds and made creating a CRM customer hang (leo4#1600). New domains are stored normalized (lower case),
+        // the raw spelling is also tried for older rows that were stored as typed.
+        $candidates = array_values(array_unique(array_filter([
+            $domainName,
+            self::stripDomain($rawDomainName),
+        ])));
+
         $domain = Domains::withoutGlobalScope(AuthorizationScope::class)
-            ->whereRaw('lower(name) = ?', [$domainName])
+            ->whereIn('name', $candidates)
+            ->orderByRaw('case when name = ? then 0 else 1 end', [$domainName])
             ->first();
 
-        if (!$domain) {
+        if (! $domain) {
             return null;
         }
 
@@ -94,6 +105,23 @@ class CustomerAccountResolverService
         $domain = strtolower(trim($domainName));
         $domain = preg_replace('#^[a-z][a-z0-9+.-]*://#', '', $domain);
         $domain = preg_replace('#^www\.#', '', $domain);
+        $domain = explode('/', $domain)[0];
+
+        return $domain === '' ? null : $domain;
+    }
+
+    /**
+     * Host as typed (case kept) without scheme, "www." and path; null when nothing usable is left.
+     */
+    private static function stripDomain(?string $domainName): ?string
+    {
+        if ($domainName === null) {
+            return null;
+        }
+
+        $domain = trim($domainName);
+        $domain = preg_replace('#^[a-z][a-z0-9+.-]*://#i', '', $domain);
+        $domain = preg_replace('#^www\.#i', '', $domain);
         $domain = explode('/', $domain)[0];
 
         return $domain === '' ? null : $domain;
