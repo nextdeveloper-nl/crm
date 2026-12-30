@@ -630,4 +630,29 @@ class AccountsPerspectiveQueryFilter extends AbstractQueryFilter
 
         return array_values($fields);
     }
+
+    /**
+     * Exact match on many domains in one request: domainNames=acme.com,globex.com
+     * (or domainNames[]=...). Lets the panel check a whole contact list at once instead
+     * of one request per domain. Case and a leading "www." are ignored.
+     */
+    public function domainNames($value)
+    {
+        $domains = [];
+
+        foreach (is_array($value) ? $value : explode(',', (string) $value) as $domain) {
+            $domain = preg_replace('/^www\./', '', strtolower(trim($domain)));
+
+            if ($domain !== '') {
+                $domains[] = $domain;
+                $domains[] = 'www.' . $domain;
+            }
+        }
+
+        if (!$domains) {
+            return $this->builder->whereRaw('false');
+        }
+
+        return $this->builder->whereIn(\Illuminate\Support\Facades\DB::raw('lower(domain_name)'), $domains);
+    }
 }
