@@ -88,6 +88,11 @@ class SalesAdminRole extends AbstractRole implements IAuthorizationRole
             'crm_account_perspectives:read',
             'crm_account_users_perspective:read',
             'crm_ideal_customer_profiles:read',
+            // Shared lookup lists (no owner or account column, same rows for everyone): picked from on ideal customer
+            // profiles and company profiles, and read by the AI assistant. Read only (leo4#1603).
+            'crm_sector_focus:read',
+            'crm_regulatory_compliance:read',
+            'crm_technologies:read',
             'crm_ideal_customer_profiles:create',
             'crm_ideal_customer_profiles:update',
             'crm_ideal_customer_profiles:delete',
